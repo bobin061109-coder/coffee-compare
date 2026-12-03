@@ -4,3 +4,4 @@ streamlit-autorefresh
 requests
 beautifulsoup4
 openpyxl
+streamlit-geolocation
