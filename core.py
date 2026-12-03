@@ -20,9 +20,23 @@ def normalize(text):
 def valid_url(text):
     return bool(re.match(r'^https?://[^\s/]+(?:/[^\s]*)?$', text or ''))
 
+def _load_price_patch(path):
+    """data/price_patch.csv: 비어 있는 가격을 출처와 함께 보충합니다."""
+    patch = {}
+    p = Path(path).with_name('price_patch.csv')
+    try:
+        with p.open(encoding='utf-8-sig', newline='') as f:
+            for r in csv.DictReader(f):
+                key = (r['brand'].strip(), normalize(r['menu_name']), r['variant'].strip())
+                patch[key] = (r['price_krw'].strip(), r['price_source_url'].strip())
+    except (OSError, KeyError, csv.Error, UnicodeError):
+        pass
+    return patch
+
 def load_data(path):
     """Return (usable rows, warnings). Invalid metrics become None, never zero."""
     rows, warnings = [], []
+    patch = _load_price_patch(path)
     try:
         with Path(path).open(encoding='utf-8-sig', newline='') as f:
             reader = csv.DictReader(f)
@@ -31,6 +45,10 @@ def load_data(path):
                 return [], ['CSV 필수 열 누락: ' + ', '.join(sorted(missing))]
             for line, raw in enumerate(reader, start=2):
                 row = {k: (raw.get(k) or '').strip() for k in COLUMNS}
+                if not row['price_krw']:
+                    fix = patch.get((row['brand'], normalize(row['menu_name']), row['variant']))
+                    if fix:
+                        row['price_krw'], row['price_source_url'] = fix
                 if row['brand'] not in BRANDS or not row['menu_name']:
                     warnings.append(f'{line}행: 브랜드 또는 메뉴명 오류로 제외했습니다.')
                     continue
