@@ -1,0 +1,320 @@
+"""
+pages/📍_카페_추천.py
+위치 정보 동의 → 주변 카페 조회 → 실제 체크인/체크아웃으로 개인 방문 기록 축적
+→ 그 개인 기록만으로 목적별(공부/잠깐 머무름/테이크아웃) 맞춤 카페 추천
+
+샘플/더미 데이터 없음. 모든 추천은 이 사용자가 실제로 기록한 체크인 데이터 기반입니다.
+"""
+
+from __future__ import annotations
+import sqlite3
+import statistics
+from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+from pathlib import Path
+from typing import Dict, List
+
+import pandas as pd
+import requests
+import streamlit as st
+import streamlit.components.v1 as components
+
+DB_PATH = Path(__file__).parent / "cafe_visits.db"
+
+
+# ---------------------------------------------------------------------------
+# 0. 저장소 (개인별 방문 기록을 실제로 쌓는 SQLite)
+# ---------------------------------------------------------------------------
+
+def init_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS visits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            cafe_id TEXT NOT NULL,
+            cafe_name TEXT NOT NULL,
+            check_in TEXT NOT NULL,
+            check_out TEXT,
+            companions INTEGER DEFAULT 0
+        )
+    """)
+    conn.commit()
+    return conn
+
+
+def start_visit(conn, user_id: str, cafe_id: str, cafe_name: str, companions: int):
+    conn.execute(
+        "INSERT INTO visits (user_id, cafe_id, cafe_name, check_in, companions) VALUES (?,?,?,?,?)",
+        (user_id, cafe_id, cafe_name, datetime.now().isoformat(), companions),
+    )
+    conn.commit()
+
+
+def end_open_visit(conn, user_id: str):
+    conn.execute(
+        """UPDATE visits SET check_out = ?
+           WHERE user_id = ? AND check_out IS NULL
+           ORDER BY id DESC LIMIT 1""",
+        (datetime.now().isoformat(), user_id),
+    )
+    conn.commit()
+
+
+def get_open_visit(conn, user_id: str):
+    row = conn.execute(
+        "SELECT id, cafe_name, check_in FROM visits WHERE user_id=? AND check_out IS NULL ORDER BY id DESC LIMIT 1",
+        (user_id,),
+    ).fetchone()
+    return row
+
+
+def get_user_visits(conn, user_id: str) -> pd.DataFrame:
+    df = pd.read_sql_query(
+        "SELECT cafe_id, cafe_name, check_in, check_out, companions FROM visits WHERE user_id=? AND check_out IS NOT NULL",
+        conn, params=(user_id,),
+    )
+    if not df.empty:
+        df["check_in"] = pd.to_datetime(df["check_in"])
+        df["check_out"] = pd.to_datetime(df["check_out"])
+        df["duration_min"] = (df["check_out"] - df["check_in"]).dt.total_seconds() / 60
+    return df
+
+
+conn = init_db()
+
+
+# ---------------------------------------------------------------------------
+# 1. 사용자 식별 (로그인 체계가 없는 데모이므로 ID를 직접 입력받아 구분)
+# ---------------------------------------------------------------------------
+
+st.set_page_config(page_title="위치 기반 카페 추천", page_icon="📍")
+st.title("📍 위치 기반 카페 이용 패턴 & 맞춤 추천")
+
+if "user_id" not in st.query_params:
+    st.subheader("내 ID 입력")
+    st.caption("방문 기록을 사용자별로 구분해서 저장하기 위한 식별자입니다. (로그인 연동 전 임시 방식)")
+    uid_input = st.text_input("사용할 ID (예: 닉네임, 이메일 등)")
+    if st.button("시작하기") and uid_input.strip():
+        st.query_params["user_id"] = uid_input.strip()
+        st.rerun()
+    st.stop()
+
+user_id = st.query_params["user_id"]
+st.sidebar.success(f"사용자: {user_id}")
+if st.sidebar.button("다른 사용자로 전환"):
+    st.query_params.clear()
+    st.rerun()
+
+
+# ---------------------------------------------------------------------------
+# 2. 위치 정보 동의 & 좌표 수집
+# ---------------------------------------------------------------------------
+
+if "lat" not in st.query_params or "lon" not in st.query_params:
+    st.info("내 주변 카페를 보려면 위치 정보 제공에 동의해주세요.")
+    components.html(
+        """
+        <div>
+          <button id="geo-btn" style="
+              padding:10px 18px; font-size:16px; border-radius:8px;
+              border:none; background:#6b4226; color:white; cursor:pointer;">
+            📍 내 위치로 주변 카페 찾기
+          </button>
+          <p id="geo-status" style="font-size:14px; color:#666;"></p>
+        </div>
+        <script>
+          const btn = document.getElementById("geo-btn");
+          const status = document.getElementById("geo-status");
+          btn.addEventListener("click", () => {
+            status.innerText = "위치 정보 요청 중... 브라우저 권한 창에서 '허용'을 눌러주세요.";
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                const url = new URL(window.top.location.href);
+                url.searchParams.set("lat", pos.coords.latitude);
+                url.searchParams.set("lon", pos.coords.longitude);
+                window.top.location.href = url.toString();
+              },
+              (err) => { status.innerText = "위치 정보를 가져오지 못했습니다: " + err.message; }
+            );
+          });
+        </script>
+        """,
+        height=120,
+    )
+    st.caption("수동으로 좌표를 입력할 수도 있습니다.")
+    col1, col2 = st.columns(2)
+    manual_lat = col1.number_input("위도(lat)", value=37.5665, format="%.6f")
+    manual_lon = col2.number_input("경도(lon)", value=126.9780, format="%.6f")
+    if st.button("이 좌표로 조회"):
+        st.query_params["lat"] = str(manual_lat)
+        st.query_params["lon"] = str(manual_lon)
+        st.rerun()
+    st.stop()
+
+lat, lon = float(st.query_params["lat"]), float(st.query_params["lon"])
+st.sidebar.write(f"위치: {lat:.5f}, {lon:.5f}")
+if st.sidebar.button("위치 다시 설정"):
+    del st.query_params["lat"]
+    del st.query_params["lon"]
+    st.rerun()
+
+
+# ---------------------------------------------------------------------------
+# 3. 주변 카페 조회 (OpenStreetMap Overpass API, 무료/키 불필요)
+# ---------------------------------------------------------------------------
+
+@st.cache_data(ttl=600, show_spinner="주변 카페를 찾는 중...")
+def fetch_nearby_cafes(lat: float, lon: float, radius_m: int = 1000) -> pd.DataFrame:
+    query = f"""
+    [out:json][timeout:15];
+    node["amenity"="cafe"](around:{radius_m},{lat},{lon});
+    out body 30;
+    """
+    try:
+        resp = requests.post("https://overpass-api.de/api/interpreter", data={"data": query}, timeout=20)
+        resp.raise_for_status()
+        elements = resp.json().get("elements", [])
+    except Exception as e:
+        st.warning(f"주변 카페 조회 실패: {e}")
+        return pd.DataFrame()
+
+    rows = []
+    for el in elements:
+        tags = el.get("tags", {})
+        rows.append({
+            "cafe_id": str(el["id"]),
+            "name": tags.get("name", "이름 미상 카페"),
+            "lat": el["lat"], "lon": el["lon"],
+            "takeaway": tags.get("takeaway", "unknown"),
+            "internet_access": tags.get("internet_access", "unknown"),
+            "outdoor_seating": tags.get("outdoor_seating", "no"),
+        })
+    return pd.DataFrame(rows)
+
+
+nearby_df = fetch_nearby_cafes(lat, lon)
+
+st.subheader("1. 내 주변 카페")
+if nearby_df.empty:
+    st.warning("반경 내 카페 정보를 찾지 못했습니다.")
+    st.stop()
+st.map(nearby_df.rename(columns={"lat": "latitude", "lon": "longitude"}))
+
+
+# ---------------------------------------------------------------------------
+# 4. 실제 체크인 / 체크아웃 (개인 방문 기록을 진짜로 쌓는 부분)
+# ---------------------------------------------------------------------------
+
+st.subheader("2. 체크인 / 체크아웃")
+open_visit = get_open_visit(conn, user_id)
+
+if open_visit:
+    _, open_cafe_name, open_check_in = open_visit
+    st.info(f"'{open_cafe_name}'에 {open_check_in[:16].replace('T',' ')}부터 체류 중입니다.")
+    if st.button("✅ 체크아웃 (지금 나감)"):
+        end_open_visit(conn, user_id)
+        st.rerun()
+else:
+    cafe_choice = st.selectbox("지금 있는(또는 방문할) 카페를 선택하세요", nearby_df["name"].tolist())
+    companions = st.number_input("동반 인원", min_value=0, max_value=20, value=0)
+    if st.button("🚪 체크인 (지금 들어감)"):
+        row = nearby_df[nearby_df["name"] == cafe_choice].iloc[0]
+        start_visit(conn, user_id, row["cafe_id"], row["name"], companions)
+        st.rerun()
+
+st.caption("실제 매장에 도착/퇴장할 때 버튼을 눌러 기록하면, 이 기록이 쌓여서 아래 분석·추천에 사용됩니다.")
+
+
+# ---------------------------------------------------------------------------
+# 5. 내 방문 이력 (DB에서 이 user_id 것만 조회 — 샘플 데이터 없음)
+# ---------------------------------------------------------------------------
+
+st.subheader("3. 내 방문 이력")
+my_visits = get_user_visits(conn, user_id)
+
+if my_visits.empty:
+    st.info("아직 완료된 방문 기록이 없습니다. 위에서 체크인 → 체크아웃을 해보세요.")
+    st.stop()
+
+history_view = my_visits.copy()
+history_view["방문일시"] = history_view["check_in"].dt.strftime("%m/%d %H:%M")
+history_view["체류시간"] = history_view["duration_min"].round(0).astype(int).astype(str) + "분"
+st.dataframe(
+    history_view[["cafe_name", "방문일시", "체류시간", "companions"]]
+    .rename(columns={"cafe_name": "카페", "companions": "동반 인원"}),
+    use_container_width=True,
+)
+
+
+# ---------------------------------------------------------------------------
+# 6. 목적별 맞춤 추천 (오직 이 사용자의 실제 기록 기반)
+# ---------------------------------------------------------------------------
+
+class Purpose(str, Enum):
+    WORK = "work"
+    BRIEF = "brief"
+    TAKEOUT = "takeout"
+
+PURPOSE_LABEL = {
+    Purpose.WORK: "💻 공부/작업하기 좋은 카페",
+    Purpose.BRIEF: "🪑 잠시 머무르기 좋은 카페",
+    Purpose.TAKEOUT: "☕ 테이크아웃하기 좋은 카페",
+}
+
+
+def cafe_personal_profile(cafe_name: str) -> Dict:
+    visits = my_visits[my_visits["cafe_name"] == cafe_name]
+    if visits.empty:
+        return {"visit_count": 0, "avg_duration": 0.0, "avg_companions": 0.0}
+    return {
+        "visit_count": len(visits),
+        "avg_duration": visits["duration_min"].mean(),
+        "avg_companions": visits["companions"].mean(),
+    }
+
+
+def score_for_purpose(row: pd.Series, profile: Dict, purpose: Purpose) -> float:
+    if profile["visit_count"] == 0:
+        return 0.0  # 실제 방문한 적 없는 카페는 추천하지 않음 (샘플/추측 제거)
+    score = 0.0
+    avg_dur = profile["avg_duration"]
+    if purpose == Purpose.WORK:
+        if avg_dur >= 45:
+            score += 0.6
+        if row["internet_access"] in ("wlan", "yes"):
+            score += 0.4
+    elif purpose == Purpose.BRIEF:
+        if 15 <= avg_dur < 60:
+            score += 0.7
+        if row["outdoor_seating"] == "yes":
+            score += 0.3
+    elif purpose == Purpose.TAKEOUT:
+        if avg_dur <= 15:
+            score += 0.6
+        if row["takeaway"] in ("yes", "only"):
+            score += 0.4
+    return round(score, 3)
+
+
+st.subheader("4. 목적별 맞춤 추천 (내 실제 방문 기록 기반)")
+
+cols = st.columns(3)
+for col, purpose in zip(cols, Purpose):
+    ranked = []
+    for _, row in nearby_df.iterrows():
+        profile = cafe_personal_profile(row["name"])
+        s = score_for_purpose(row, profile, purpose)
+        if s > 0:
+            ranked.append((row, profile, s))
+    ranked.sort(key=lambda x: -x[2])
+
+    with col:
+        st.markdown(f"**{PURPOSE_LABEL[purpose]}**")
+        if not ranked:
+            st.caption("아직 방문 기록이 부족해 추천할 수 없어요.")
+            continue
+        top_row, top_profile, _ = ranked[0]
+        st.success(top_row["name"])
+        st.caption(f"내 평균 체류 {top_profile['avg_duration']:.0f}분 · 방문 {top_profile['visit_count']}회")
