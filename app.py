@@ -273,16 +273,10 @@ def render_card(row, cheapest):
         volume = number(row.get("volume_ml"))
         volume_label = NA if volume is None else format(volume, ",.0f") + "mL"
         st.write("🥤 용량: " + volume_label)
-        st.write("⭐ 평점: " + rating_text(row))
-        st.write("👅 맛 평가: " + str(row.get("taste") or NA))
-        st.write("💬 리뷰: " + str(row.get("review") or NA))
         source_fields = [
             ("메뉴", "menu_source_url", None),
             ("가격", "price_source_url", "price_krw"),
             ("용량", "volume_source_url", "volume_ml"),
-            ("평점", "rating_source_url", "rating"),
-            ("맛 평가", "taste_source_url", "taste"),
-            ("리뷰", "review_source_url", "review"),
         ]
         for label, field, metric in source_fields:
             url = str(row.get(field) or "").strip()
@@ -367,7 +361,7 @@ span[data-baseweb="tag"] svg { fill: #FFF8EF !important; }
 st.title("☕ CoffeePick")
 st.write("컴포즈커피 · 메가MGC커피 · 빽다방, 같은 메뉴를 한눈에 비교하고 추천받으세요!")
 st.info(
-    "확인된 CSV 자료만 표시합니다. 미확인 값은 0점·0원이 아닌 '확인 자료 없음'으로 "
+    "확인된 CSV 자료만 표시합니다. 미확인 값은 0원이 아닌 '확인 자료 없음'으로 "
     "표시합니다. 가격은 지점·옵션·시점에 따라 달라질 수 있어요."
 )
 
@@ -391,7 +385,7 @@ with tab_search:
     with variant_col:
         variant_label = st.radio("옵션", ["전체", "HOT", "ICE"], horizontal=True)
     with sort_col:
-        sort_label = st.radio("정렬", ["가격 낮은 순", "평점 높은 순"], horizontal=True)
+        sort_label = st.radio("정렬", ["가격 낮은 순", "가격 높은 순"], horizontal=True)
     with reload_col:
         if st.button("새로고침", help="CSV나 이미지를 변경한 후 누르세요."):
             st.cache_data.clear()
@@ -422,8 +416,9 @@ with tab_search:
     elif not query.strip():
         st.info("메뉴명을 입력하거나 위 메뉴 버튼을 눌러 주세요.")
     else:
-        sort_key = "rating" if sort_label == "평점 높은 순" else "price"
-        results = search(rows, query, selected, sort_key)
+        results = search(rows, query, selected, "price")
+        if sort_label == "가격 높은 순":
+            results = sorted(results, key=lambda r: (r.get("price_krw") is None, -(r.get("price_krw") or 0)))
         if variant_label != "전체":
             results = [
                 row
