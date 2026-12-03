@@ -1,30 +1,141 @@
 brand,menu_name,variant,price_krw,price_source_url
-빽다방,디카페인 아메리카노,HOT,2800,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,코코넛카페라떼,HOT,5000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,코코넛카페라떼,ICE,5000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,꿀아메리카노,HOT,3000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,꿀아메리카노,ICE,3000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,헤이즐넛아메리카노,HOT,2500,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,헤이즐넛아메리카노,ICE,2500,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,디카페인 카페라떼,HOT,4200,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,디카페인 카페라떼,ICE,4200,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,흑당버블 카페라떼,ICE,5100,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,카라멜마키아또,HOT,4200,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,카라멜마키아또,ICE,4200,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,바나나 카페라떼,HOT,4600,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,바나나 카페라떼,ICE,4600,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,빽사이즈 아메리카노,ICE,3800,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,빽사이즈 카페라떼,ICE,5300,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,빽사이즈 원조커피,ICE,4000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,쌍화차,HOT,3500,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,쌍화차,ICE,3500,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,퐁당치노(원조커피),전체,4300,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,밀크티,HOT,4000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,밀크티,ICE,4000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,흑당버블 밀크티,ICE,5000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,페퍼민트티,HOT,3000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,페퍼민트티,ICE,3000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,레몬티,HOT,4000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,레몬티,ICE,4000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,유자티,HOT,4000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
-빽다방,유자티,ICE,4000,https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9
+빽다방,디카페인 아메리카노,HOT,2800,P
+빽다방,디카페인 아메리카노,ICE,3000,P
+빽다방,디카페인 아이스티샷추가(아샷추),전체,4100,P
+빽다방,코코넛카페라떼,HOT,5000,P
+빽다방,코코넛카페라떼,ICE,5000,P
+빽다방,디카페인 코코넛카페라떼,HOT,5500,P
+빽다방,디카페인 코코넛커피스무디,전체,6000,P
+빽다방,꿀아메리카노,HOT,3000,P
+빽다방,꿀아메리카노,ICE,3300,P
+빽다방,디카페인 꿀아메리카노,HOT,3800,P
+빽다방,디카페인 꿀아메리카노,ICE,4000,P
+빽다방,헤이즐넛아메리카노,HOT,2500,P
+빽다방,헤이즐넛아메리카노,ICE,2800,P
+빽다방,디카페인 헤이즐넛라떼,HOT,4700,P
+빽다방,디카페인 헤이즐넛라떼,ICE,4700,P
+빽다방,디카페인 카페라떼,HOT,4200,P
+빽다방,디카페인 카페라떼,ICE,4200,P
+빽다방,흑당버블 카페라떼,ICE,5100,P
+빽다방,디카페인 흑당버블 카페라떼,전체,5300,P
+빽다방,디카페인 바닐라라떼,HOT,4900,P
+빽다방,디카페인 바닐라라떼,ICE,4900,P
+빽다방,카라멜마키아또,HOT,4200,P
+빽다방,카라멜마키아또,ICE,4200,P
+빽다방,디카페인 카라멜 마키아또,HOT,4700,P
+빽다방,디카페인 카라멜 마키아또,ICE,4700,P
+빽다방,바나나 카페라떼,HOT,4600,P
+빽다방,바나나 카페라떼,ICE,4600,P
+빽다방,디카페인 바나나카페라떼,HOT,4800,P
+빽다방,디카페인 바나나카페라떼,ICE,4800,P
+빽다방,디카페인 바나나커피쉐이크,전체,5600,P
+빽다방,콜드브루 연유라떼,ICE,6000,P
+빽다방,콜드브루 연유라떼,HOT,6000,P
+빽다방,디카페인 콜드브루 연유라떼,HOT,6000,P
+빽다방,콜드브루 흑당라떼,ICE,6000,P
+빽다방,콜드브루 흑당라떼,HOT,6000,P
+빽다방,디카페인 콜드브루 흑당라떼,HOT,6000,P
+빽다방,빽사이즈 아메리카노,ICE,3800,P
+빽다방,빽사이즈 카페라떼,ICE,5300,P
+빽다방,빽사이즈 원조커피,ICE,4000,P
+빽다방,빽사이즈 바닐라라떼,ICE,7000,P
+빽다방,빽사이즈 아이스티샷추가,ICE,5000,P
+빽다방,빽사이즈 아이스티샷 망고추가,ICE,6300,P
+빽다방,꿀밤라떼,HOT,4300,P
+빽다방,생강차,HOT,3800,P
+빽다방,생강차,ICE,3800,P
+빽다방,율무아몬드라떼,HOT,4300,P
+빽다방,율무아몬드라떼,ICE,4300,P
+빽다방,아망추 (아이스티 + 망고추가),전체,4300,P
+빽다방,뱅쇼,HOT,4300,P
+빽다방,뱅쇼,ICE,4300,P
+빽다방,대추차,HOT,3500,P
+빽다방,대추차,ICE,3500,P
+빽다방,쌍화차,HOT,3500,P
+빽다방,쌍화차,ICE,3500,P
+빽다방,대추라떼,ICE,4500,P
+빽다방,수정과,HOT,3200,P
+빽다방,수정과,ICE,3200,P
+빽다방,고구마라떼,HOT,4300,P
+빽다방,고구마라떼,ICE,4300,P
+빽다방,꿀밤라떼,ICE,4300,P
+빽다방,꿀밤스무디,전체,4800,P
+빽다방,고구마스무디,전체,4800,P
+빽다방,퐁당치노(바닐라),전체,4300,P
+빽다방,퐁당치노(원조커피),전체,4300,P
+빽다방,퐁당치노(미숫가루),전체,4700,P
+빽다방,토피넛라떼,HOT,4000,P
+빽다방,토피넛라떼,ICE,4000,P
+빽다방,밀크티,HOT,4000,P
+빽다방,밀크티,ICE,4000,P
+빽다방,흑당버블 밀크티,ICE,5000,P
+빽다방,페퍼민트티,HOT,3000,P
+빽다방,페퍼민트티,ICE,3000,P
+빽다방,황금캐모마일티,HOT,3000,P
+빽다방,황금캐모마일티,ICE,3000,P
+빽다방,레몬티,HOT,4000,P
+빽다방,레몬티,ICE,4000,P
+빽다방,피치우롱스위티,HOT,3500,P
+빽다방,피치우롱스위티,ICE,3500,P
+빽다방,우롱티,HOT,2500,P
+빽다방,우롱티,ICE,2500,P
+빽다방,유자티,HOT,4000,P
+빽다방,유자티,ICE,4000,P
+빽다방,딸기에이드,ICE,4300,P
+빽다방,빽사이즈 초코라떼,ICE,5500,P
+빽다방,빽사이즈 달콤아이스티,ICE,4300,P
+빽다방,빽사이즈 아망추,전체,6300,P
+빽다방,딸기 빽스치노(BASIC),전체,4500,P
+빽다방,초코빽스치노(BASIC),전체,4300,P
+메가MGC커피,ARIH 듀얼바이오틱 소다 레드 루비 갈로어,전체,2000,O
+메가MGC커피,ARIH 듀얼바이오틱 소다 포지티브 오렌지,전체,2000,O
+메가MGC커피,ARIH 듀얼바이오틱 소다 클리어레몬,전체,2000,O
+메가MGC커피,ARIH 듀얼바이오틱 소다 피치망고 호라이즌,전체,2000,O
+메가MGC커피,ARIH 포스트바이오틱 에너지 드링크 레몬크레스트,전체,2000,O
+메가MGC커피,ARIH 포스트바이오틱 에너지 드링크 오렌지아워,전체,2000,O
+메가MGC커피,ARIH 포스트바이오틱 에너지 드링크 트로피칼웨이브,전체,2000,O
+메가MGC커피,저당 꿀배 XO야쿠르트,ICE,3700,O
+메가MGC커피,밀크쉐이크,ICE,2900,O
+메가MGC커피,유자생강차,HOT,3300,O
+메가MGC커피,초코젤라또 말차라떼,ICE,4400,O
+메가MGC커피,골드키위주스,ICE,4000,O
+메가MGC커피,귤 톡톡 젤리스무디,ICE,3900,O
+메가MGC커피,왕메가카페라떼,ICE,4400,O
+메가MGC커피,디카페인 왕메가카페라떼,ICE,5900,O
+메가MGC커피,디카페인 라이트 바닐라 아몬드라떼,전체,4900,O
+메가MGC커피,왕메가사과유자,ICE,4400,O
+메가MGC커피,디카페인 헛개리카노,HOT,3400,O
+메가MGC커피,디카페인 헛개리카노,ICE,3400,O
+메가MGC커피,디카페인 왕메가헛개리카노,ICE,4900,O
+메가MGC커피,상큼 리치티,HOT,3900,O
+메가MGC커피,상큼 리치티,ICE,3900,O
+메가MGC커피,할메가미숫커피,ICE,3100,O
+메가MGC커피,왕메가초코,ICE,4400,O
+메가MGC커피,왕메가아이스티,ICE,3900,O
+메가MGC커피,제로 복숭아 아이스티,ICE,3000,O
+메가MGC커피,디카페인 꿀아메리카노,HOT,3700,O
+메가MGC커피,디카페인 헤이즐넛 아메리카노,HOT,3700,O
+메가MGC커피,디카페인 바닐라 아메리카노,HOT,3700,O
+메가MGC커피,디카페인 카푸치노,HOT,3900,O
+메가MGC커피,디카페인 헤이즐넛 라떼,HOT,4400,O
+메가MGC커피,디카페인 연유라떼,HOT,4900,O
+메가MGC커피,디카페인 카페모카,HOT,4900,O
+메가MGC커피,디카페인 꿀아메리카노,ICE,3700,O
+메가MGC커피,디카페인 헤이즐넛 아메리카노,ICE,3700,O
+메가MGC커피,디카페인 바닐라 아메리카노,ICE,3700,O
+메가MGC커피,디카페인 카푸치노,ICE,3900,O
+메가MGC커피,디카페인 헤이즐넛 라떼,ICE,4400,O
+메가MGC커피,디카페인 연유라떼,ICE,4900,O
+메가MGC커피,디카페인 카페모카,ICE,4900,O
+메가MGC커피,에스프레소,HOT,1500,O
+메가MGC커피,에스프레소 도피오,HOT,2000,O
+메가MGC커피,오레오초코라떼,ICE,3900,O
+메가MGC커피,흑당버블밀크티라떼,ICE,3800,O
+메가MGC커피,핫초코,HOT,3500,O
+메가MGC커피,로얄밀크티라떼,HOT,3700,O
+메가MGC커피,흑당라떼,ICE,3300,O
+메가MGC커피,흑당밀크티라떼,ICE,3500,O
+메가MGC커피,흑당버블라떼,ICE,3700,O
+메가MGC커피,아이스초코,ICE,3500,O
+메가MGC커피,로얄밀크티라떼,ICE,3700,O
+메가MGC커피,하우스밀크 라떼,ICE,3500,https://m.blog.naver.com/multiboy21/224436429319

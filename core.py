@@ -20,6 +20,12 @@ def normalize(text):
 def valid_url(text):
     return bool(re.match(r'^https?://[^\s/]+(?:/[^\s]*)?$', text or ''))
 
+PATCH_SOURCES = {
+    'P': 'https://pocketo.co.kr/2026%EB%85%84-%EB%B9%BD%EB%8B%A4%EB%B0%A9-%ED%94%84%EB%9E%9C%EC%B0%A8%EC%9D%B4%EC%A6%88-%EB%A9%94%EB%89%B4-%EA%B0%80%EA%B2%A9-%EC%A0%95%EB%A6%AC/',
+    'O': 'https://olmanama.com/brand_103',
+    'M': 'https://menufans.com/ko-KR/brands/%EB%B9%BD%EB%8B%A4%EB%B0%A9',
+}
+
 def _load_price_patch(path):
     """data/price_patch.csv: 비어 있는 가격을 출처와 함께 보충합니다."""
     patch = {}
@@ -28,7 +34,8 @@ def _load_price_patch(path):
         with p.open(encoding='utf-8-sig', newline='') as f:
             for r in csv.DictReader(f):
                 key = (r['brand'].strip(), normalize(r['menu_name']), r['variant'].strip())
-                patch[key] = (r['price_krw'].strip(), r['price_source_url'].strip())
+                src = r['price_source_url'].strip()
+                patch[key] = (r['price_krw'].strip(), PATCH_SOURCES.get(src, src))
     except (OSError, KeyError, csv.Error, UnicodeError):
         pass
     return patch
