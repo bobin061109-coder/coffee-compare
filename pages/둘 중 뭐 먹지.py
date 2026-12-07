@@ -114,10 +114,10 @@ def score_menu(menu: dict, condition: str, priority: str, weather_pref: str) -> 
             reasons.append(f"당류 {menu['sugar_g']}g으로 빠른 에너지 보충에 유리해요.")
 
     # 2) 최우선 기준 반영
-    if priority == "가성비(가격 대비 용량)":
-        value_score = (menu["volume_ml"] / max(menu["price"], 1)) * 60
+    if priority == "가성비(저렴한 가격)":
+        value_score = max(0.0, (6000 - menu["price"]) / 150)
         score += min(value_score, 30.0)
-        reasons.append(f"{menu['price']:,}원에 {menu['volume_ml']}ml로 가성비가 좋아요.")
+        reasons.append(f"{menu['price']:,}원으로 부담이 적어요.")
     elif priority == "당류·칼로리 절제":
         penalty = (menu["sugar_g"] * 0.8) + (menu["kcal"] * 0.05)
         score -= min(penalty, 35.0)
@@ -162,7 +162,7 @@ with col_c1:
 with col_c2:
     priority = st.selectbox(
         "가장 중요한 기준",
-        ["가성비(가격 대비 용량)", "당류·칼로리 절제", "고카페인 효율"],
+        ["가성비(저렴한 가격)", "당류·칼로리 절제", "고카페인 효율"],
     )
 with col_c3:
     weather_pref = st.radio(
@@ -200,7 +200,7 @@ for col, m, tag in [(card_a, menu_a, "후보 A"), (card_b, menu_b, "후보 B")]:
             if m.get("image_url"):
                 st.image(m["image_url"], use_container_width=True)
             st.write(
-                f"가격: **{m['price']:,}원** | 용량: **{m['volume_ml']}ml** | "
+                f"가격: **{m['price']:,}원** | "
                 f"카페인: **{m['caffeine_mg']}mg** | 당류: **{m['sugar_g']}g** | 열량: **{m['kcal']}kcal**"
             )
 
@@ -234,9 +234,8 @@ if st.button("⚔️ 내 상태 기준으로 승자 고르기", type="primary", 
 
     # 스펙 비교 요약
     st.markdown("**두 메뉴 핵심 차이 (승자 기준)**")
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c3, c4 = st.columns(3)
     c1.metric("가격 차이", f"{winner['price'] - loser['price']:+,}원", f"{winner['price']:,}원")
-    c2.metric("용량 차이", f"{winner['volume_ml'] - loser['volume_ml']:+,}ml", f"{winner['volume_ml']}ml")
     c3.metric("카페인 차이", f"{winner['caffeine_mg'] - loser['caffeine_mg']:+,}mg", f"{winner['caffeine_mg']}mg")
     c4.metric("당류 차이", f"{winner['sugar_g'] - loser['sugar_g']:+,}g", f"{winner['sugar_g']}g")
 

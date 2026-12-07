@@ -270,13 +270,9 @@ def render_card(row, cheapest):
             st.image(photo)
         else:
             st.caption("📷 등록된 이미지가 없습니다")
-        volume = number(row.get("volume_ml"))
-        volume_label = NA if volume is None else format(volume, ",.0f") + "mL"
-        st.write("🥤 용량: " + volume_label)
         source_fields = [
             ("메뉴", "menu_source_url", None),
             ("가격", "price_source_url", "price_krw"),
-            ("용량", "volume_source_url", "volume_ml"),
         ]
         for label, field, metric in source_fields:
             url = str(row.get(field) or "").strip()
