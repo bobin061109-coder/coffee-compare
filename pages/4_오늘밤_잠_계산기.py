@@ -16,7 +16,11 @@ SLEEP_OK_MG = 50.0     # 이 아래로 내려가면 잠들기 편하다고 봄(�
 DAILY_LIMIT = 400      # 식약처 성인 하루 최대 권고량
 DEFAULT_MANUAL_MG = 100  # 카페인 정보가 없는 음료의 직접 입력 기본값(임시 추정치)
 
-st.title("🌙 오늘 밤 잠 계산기")
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+import theme  # noqa: E402
+theme.page('🌙', '오늘 밤 잠 계산기', '지금 마신 카페인이 잘 시간에 얼마나 남는지 계산해요', scene='night')
 st.markdown("오늘 마신 음료를 고르면, 카페인이 몸에서 빠지는 걸 계산해서 **몇 시쯤 잠들기 편한지** 알려줘요.")
 
 # 카페인 정보가 없는 음료(컴포즈커피 등)도 목록에 남기고, 아래에서 직접 입력받는다.

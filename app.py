@@ -359,15 +359,16 @@ span[data-baseweb="tag"] svg { fill: #FFF8EF !important; }
 )
 
 try:
+    import theme
+    theme.style()
+except Exception:
+    pass
+try:
     from hero import show_hero
     show_hero()
 except Exception:  # 인트로가 안 떠도 앱은 그대로 쓰도록
     st.title("☕ CoffeePick")
     st.write("컴포즈커피 · 메가MGC커피 · 빽다방, 같은 메뉴를 한눈에 비교하고 추천받으세요!")
-try:
-    st.page_link("pages/0_카페인_러너_3D.py", label="🎮 카페인 러너 3D 플레이하기 — 진짜 메뉴 카페인으로 하는 게임")
-except Exception:
-    pass
 st.info(
     "확인된 CSV 자료만 표시합니다. 미확인 값은 0원이 아닌 '확인 자료 없음'으로 "
     "표시합니다. 가격은 지점·옵션·시점에 따라 달라질 수 있어요."

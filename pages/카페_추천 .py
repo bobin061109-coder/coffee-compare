@@ -91,8 +91,11 @@ conn = init_db()
 # 1. 사용자 식별 (로그인 체계가 없는 데모이므로 ID를 직접 입력받아 구분)
 # ---------------------------------------------------------------------------
 
-st.set_page_config(page_title="위치 기반 카페 추천", page_icon="📍")
-st.title("📍 위치 기반 카페 이용 패턴 & 맞춤 추천")
+st.set_page_config(page_title="위치 기반 카페 추천", page_icon="📍", layout="wide")
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import theme  # noqa: E402
+theme.page("📍", "내 주변 카페 추천", "지금 위치 주변 카페를 지도에 띄우고, 내 방문 기록으로 목적별 카페를 골라줘요", scene="beans")
 
 # 로그인 없이도 기기(브라우저) 단위로 구분되도록 자동으로 익명 ID를 부여해 저장한다.
 # 사용자에게 ID 입력을 요구하지 않고, URL 쿽�니에 자동으로 심어놓아 세션 간 유지된다.
@@ -109,29 +112,54 @@ if st.sidebar.button("내 기록 초기화(새 사용자로 전환)"):
 # 2. 위치 정보 동의 & 좌표 수집
 # ---------------------------------------------------------------------------
 
+PLACES = {
+    "아주대학교": (37.2830, 127.0435), "수원역": (37.2664, 126.9999), "광교중앙역": (37.2885, 127.0516),
+    "강남역": (37.4979, 127.0276), "홍대입구역": (37.5572, 126.9245), "신촌역": (37.5552, 126.9369),
+    "서울역": (37.5547, 126.9707), "잠실역": (37.5133, 127.1001), "건대입구역": (37.5404, 127.0692),
+    "인천 부평역": (37.4895, 126.7245), "대전역": (36.3324, 127.4345), "부산 서면역": (35.1578, 129.0600),
+}
+
+st.markdown("""
+<style>
+.loc-card{border-radius:24px;padding:22px 24px;margin:6px 0 4px;color:#fff8ef;
+  background:linear-gradient(135deg,#e2762f,#c8552a 60%,#a14314);box-shadow:0 18px 40px -18px #a14314;position:relative;overflow:hidden}
+.loc-card b{font-size:22px;display:block}.loc-card span{opacity:.9;font-size:14px}
+.loc-card::after{content:"📍";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:58px;animation:pin 1.4s ease-in-out infinite}
+@keyframes pin{50%{transform:translateY(-62%)}}
+iframe[title*="geolocation"]{transform:scale(2.4);transform-origin:left top;margin-bottom:70px;
+  border-radius:12px;filter:drop-shadow(0 6px 12px #a1431466)}
+</style>""", unsafe_allow_html=True)
+
+
+def _set_place(la, lo, name):
+    st.query_params["lat"] = f"{la:.5f}"
+    st.query_params["lon"] = f"{lo:.5f}"
+    st.query_params["place"] = name
+    st.rerun()
+
+
 if "lat" not in st.query_params or "lon" not in st.query_params:
-    st.info("내 주변 카페를 보려면 위치 정보 제공에 동의해주세요. 버튼을 누르면 브라우저가 권한 창을 띄웁니다.")
+    st.markdown("<div class='loc-card'><b>① 아래 위치 아이콘을 눌러 내 위치 찾기</b>"
+                "<span>브라우저가 위치 권한을 물어보면 ‘허용’을 눌러주세요</span></div>", unsafe_allow_html=True)
     location = streamlit_geolocation()
     if location and location.get("latitude") is not None:
-        st.query_params["lat"] = str(location["latitude"])
-        st.query_params["lon"] = str(location["longitude"])
-        st.rerun()
+        _set_place(location["latitude"], location["longitude"], "내 현재 위치")
 
-    st.caption("권한 창이 안 뜨거나 거부됐다면: 주소창 왼쪽 자물쇠 아이콘 → 위치 권한을 '허용'으로 바꾸고 새로고침하세요. 또는 아래에 좌표를 직접 입력할 수 있습니다.")
-    col1, col2 = st.columns(2)
-    manual_lat = col1.number_input("위도(lat)", value=37.5665, format="%.6f")
-    manual_lon = col2.number_input("경도(lon)", value=126.9780, format="%.6f")
-    if st.button("이 좌표로 조회"):
-        st.query_params["lat"] = str(manual_lat)
-        st.query_params["lon"] = str(manual_lon)
-        st.rerun()
+    st.markdown("##### ② 또는 가까운 장소 고르기")
+    pick = st.selectbox("장소", ["선택하세요"] + list(PLACES), label_visibility="collapsed")
+    if pick != "선택하세요":
+        _set_place(*PLACES[pick], pick)
+    st.caption("권한 창이 안 뜨면: 주소창 왼쪽 자물쇠 아이콘 → 위치 권한을 ‘허용’으로 바꾸고 새로고침하세요.")
     st.stop()
 
 lat, lon = float(st.query_params["lat"]), float(st.query_params["lon"])
-st.sidebar.write(f"위치: {lat:.5f}, {lon:.5f}")
-if st.sidebar.button("위치 다시 설정"):
-    del st.query_params["lat"]
-    del st.query_params["lon"]
+place_name = st.query_params.get("place", "내 현재 위치")
+top_a, top_b = st.columns([3, 1])
+top_a.markdown(f"#### 📍 {place_name} 주변")
+if top_b.button("🔄 위치 다시 설정", use_container_width=True):
+    for k in ("lat", "lon", "place"):
+        if k in st.query_params:
+            del st.query_params[k]
     st.rerun()
 
 
@@ -276,39 +304,71 @@ _has_kakao_key = bool(st.secrets.get("KAKAO_REST_API_KEY")) if hasattr(st, "secr
 if not _has_kakao_key:
     st.caption("💡 더 안정적인 조회를 원하면 Streamlit Secrets에 KAKAO_REST_API_KEY를 추가하세요.")
 
-st.subheader("1. 내 주변 카페")
+
 if nearby_df.empty:
     st.warning("반경 내 카페 정보를 찾지 못했습니다.")
     st.stop()
 
+LOWCOST = ["메가", "컴포즈", "빽다방", "더벤티", "매머드", "하삼동", "텐퍼센트", "감성커피", "커피에반하다",
+           "우지커피", "카페봄봄", "그라찌에", "요거프레소", "커피온리", "만랩", "바나프레소", "빈스빈스", "읍천리"]
+FRANCHISE = ["스타벅스", "투썸", "이디야", "할리스", "파스쿠찌", "폴바셋", "커피빈", "엔제리너스", "탐앤탐스",
+             "블루보틀", "공차", "드롭탑", "커피베이", "달콤", "카페베네", "빈브라더스", "테라로사", "던킨", "파리바게뜨"]
+KIND_STYLE = {  # 종류: (색 RGB, 지도 범례 글자)
+    "저가 프랜차이즈": ([235, 120, 40], "🟠"),
+    "일반 프랜차이즈": ([70, 110, 200], "🔵"),
+    "개인 카페": ([40, 160, 90], "🟢"),
+}
+
+
+def cafe_kind(name):
+    n = str(name).replace(" ", "")
+    if any(k in n for k in LOWCOST):
+        return "저가 프랜차이즈"
+    if any(k in n for k in FRANCHISE):
+        return "일반 프랜차이즈"
+    return "개인 카페"
+
+
+nearby_df["kind"] = nearby_df["name"].map(cafe_kind)
+nearby_df["color"] = nearby_df["kind"].map(lambda k: KIND_STYLE[k][0])
+kinds = st.pills("보고 싶은 카페 종류", list(KIND_STYLE), selection_mode="multi", default=list(KIND_STYLE),
+                 format_func=lambda k: f"{KIND_STYLE[k][1]} {k} {int((nearby_df['kind'] == k).sum())}곳")
+show_df = nearby_df[nearby_df["kind"].isin(kinds or list(KIND_STYLE))]
+
 try:
     import pydeck as pdk
 
-    map_df = nearby_df.copy()
-    # 지도에 흐릿한 기본배경(OSM 타일)을 깔아야 빨간 마커/글자가 잠김 없이 보인다.
+    map_df = show_df.copy()
+    me_df = pd.DataFrame([{"lat": lat, "lon": lon, "name": "나"}])
     marker_layer = pdk.Layer(
         "ScatterplotLayer", data=map_df, get_position="[lon, lat]",
-        get_fill_color="[220, 30, 30, 255]", get_line_color="[255,255,255,255]",
-        line_width_min_pixels=2, get_radius=40, radius_min_pixels=8, radius_max_pixels=14,
+        get_fill_color="color", get_line_color="[255,255,255,255]",
+        line_width_min_pixels=2, get_radius=35, radius_min_pixels=7, radius_max_pixels=13,
         stroked=True, pickable=True,
     )
+    # character_set="auto" 가 있어야 한글 이름이 지도에 바로 보여요 (없으면 눌러야만 보였음)
     label_layer = pdk.Layer(
         "TextLayer", data=map_df, get_position="[lon, lat]", get_text="name",
-        get_size=14, get_color="[20, 20, 20, 255]", get_alignment_baseline="'top'",
-        get_pixel_offset=[0, 10], font_family="'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif",
-        background=True, get_background_color="[255,255,255,220]",
+        character_set="auto", get_size=13, get_color="color",
+        get_alignment_baseline="'top'", get_pixel_offset=[0, 12],
+        font_family="'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif", font_weight=700,
+        background=True, get_background_color="[255,255,255,235]", background_padding=[4, 2, 4, 2],
+    )
+    me_layer = pdk.Layer(
+        "ScatterplotLayer", data=me_df, get_position="[lon, lat]", get_fill_color="[20, 20, 20, 255]",
+        get_line_color="[255, 213, 154, 255]", line_width_min_pixels=4, stroked=True,
+        get_radius=30, radius_min_pixels=9, radius_max_pixels=15,
     )
     st.pydeck_chart(pdk.Deck(
-        layers=[marker_layer, label_layer],
-        initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, zoom=15),
+        layers=[marker_layer, me_layer, label_layer],
+        initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, zoom=15, pitch=40),
         map_provider="carto", map_style="light",
-        tooltip={"text": "{name}"},
+        tooltip={"text": "{name}\n{kind}"},
     ))
+    st.caption("⚫ 내 위치 · " + " · ".join(f"{v[1]} {k}" for k, v in KIND_STYLE.items())
+               + " · 지도를 두 손가락으로 돌리면 3D로 기울어져요")
 except Exception:
-    # pydeck이 없거나 렌더링 실패하면 기본 지도로 대체(이름 라벨은 안 보이지만 페이지는 정상 동작)
-    st.map(nearby_df.rename(columns={"lat": "latitude", "lon": "longitude"}))
-    st.caption("카페 이름 라벨을 보려면 requirements.txt에 pydeck을 추가해주세요.")
-
+    st.map(show_df.rename(columns={"lat": "latitude", "lon": "longitude"}), color="color")
 
 # ---------------------------------------------------------------------------
 # 4. 실제 체크인 / 체크아웃 (개인 방문 기록을 진짜로 쌓는 부분)

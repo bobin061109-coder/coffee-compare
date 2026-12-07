@@ -1,4 +1,9 @@
-"""지금 날씨를 자동으로 가져와서 어울리는 음료를 추천합니다. (입력 없음)"""
+"""지금 날씨를 자동으로 읽고 어울리는 음료를 추천합니다. (입력 없음)
+
+기온만 보고 '추우면 핫, 더우면 아이스'로 끝내지 않고
+체감온도 · 습도(불쾌지수/건조) · 비·눈 · 바람 · 자외선 · 미세먼지 · 일교차 · 시간대를
+점수로 바꿔서 메뉴마다 더하고, 왜 골랐는지 이유도 같이 보여줘요.
+"""
 import datetime
 import random
 import re
@@ -10,6 +15,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from menudata import load_menus, menu_card  # noqa: E402
+import theme  # noqa: E402
 
 st.set_page_config(page_title="날씨 맞춤 추천", page_icon="🌤️", layout="wide")
 KST = datetime.timezone(datetime.timedelta(hours=9))
@@ -18,80 +24,269 @@ CITIES = {
     "대전": (36.3504, 127.3845), "대구": (35.8714, 128.6014), "광주": (35.1595, 126.8526),
     "부산": (35.1796, 129.0756), "울산": (35.5384, 129.3114), "제주": (33.4996, 126.5312),
 }
-
-st.title("🌤️ 날씨 맞춤 추천")
-saved = st.query_params.get("city", "서울")
-city = st.selectbox("지역", list(CITIES), index=list(CITIES).index(saved) if saved in CITIES else 0)
-if city != saved:
-    st.query_params["city"] = city  # 즐겨찾기하면 다음에도 이 지역으로 열려요
+SNOW_CODES = {71, 73, 75, 77, 85, 86}
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
 def weather(lat, lon):
     r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=10, params={
-        "latitude": lat, "longitude": lon, "timezone": "Asia/Seoul",
-        "current": "temperature_2m,apparent_temperature,precipitation,weather_code,relative_humidity_2m",
+        "latitude": lat, "longitude": lon, "timezone": "Asia/Seoul", "wind_speed_unit": "ms", "forecast_hours": 12,
+        "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,showers,snowfall,"
+                   "weather_code,wind_speed_10m,cloud_cover,is_day,uv_index",
+        "hourly": "temperature_2m,apparent_temperature,precipitation_probability,weather_code",
+        "daily": "temperature_2m_max,temperature_2m_min,uv_index_max", "forecast_days": 1,
     })
     r.raise_for_status()
-    return r.json()["current"]
+    return r.json()
 
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def air(lat, lon):
+    try:
+        r = requests.get("https://air-quality-api.open-meteo.com/v1/air-quality", timeout=8, params={
+            "latitude": lat, "longitude": lon, "timezone": "Asia/Seoul", "current": "pm10,pm2_5"})
+        r.raise_for_status()
+        return r.json().get("current", {})
+    except Exception:
+        return {}
+
+
+def icon_for(code, is_day=1):
+    if code in SNOW_CODES:
+        return "❄️"
+    if code >= 95:
+        return "⛈️"
+    if code >= 51:
+        return "🌧️"
+    if code >= 45:
+        return "🌫️"
+    if code >= 2:
+        return "☁️" if code == 3 else "⛅"
+    return "☀️" if is_day else "🌙"
+
+
+saved = st.query_params.get("city", "서울")
+try:
+    pre = weather(*CITIES.get(saved, CITIES["서울"]))
+    c0 = pre["current"]
+    scene = ("snow" if c0["weather_code"] in SNOW_CODES else "rain" if c0["weather_code"] >= 51 or c0["precipitation"] > 0
+             else "night" if not c0["is_day"] else "sun" if c0["weather_code"] <= 1 else "beans")
+except Exception:
+    scene = "beans"
+theme.page("🌤️", "날씨 맞춤 추천", "기온만이 아니라 습도 · 비·눈 · 바람 · 자외선 · 미세먼지까지 읽고 골라요", scene=scene)
+
+city = st.selectbox("지역", list(CITIES), index=list(CITIES).index(saved) if saved in CITIES else 0)
+if city != saved:
+    st.query_params["city"] = city  # 즐겨찾기하면 다음에도 이 지역으로 열려요
 
 try:
-    now = weather(*CITIES[city])
+    W = weather(*CITIES[city])
 except Exception:
     st.error("날씨 정보를 잠깐 못 불러왔어요. 조금 뒤에 새로고침해 주세요.")
     st.stop()
+A = air(*CITIES[city])
 
-temp, feel, rain = now["temperature_2m"], now["apparent_temperature"], now["precipitation"]
-code = now["weather_code"]
-snowy = code in (71, 73, 75, 77, 85, 86)
-rainy = rain > 0 or code >= 51
-ICON = "❄️" if snowy else "🌧️" if rainy else "☀️" if code <= 1 else "⛅"
+now = W["current"]
+temp, feel, hum = now["temperature_2m"], now["apparent_temperature"], now["relative_humidity_2m"]
+wind, uv, code = now.get("wind_speed_10m") or 0, now.get("uv_index") or 0, now["weather_code"]
+snowing = code in SNOW_CODES or (now.get("snowfall") or 0) > 0
+raining = not snowing and ((now.get("precipitation") or 0) > 0 or 51 <= code < 95 or code >= 95)
+hourly = W.get("hourly", {})
+probs = [p or 0 for p in (hourly.get("precipitation_probability") or [])[:4]]
+rain_soon = max(probs) if probs else 0
+dmax, dmin = W["daily"]["temperature_2m_max"][0], W["daily"]["temperature_2m_min"][0]
+pm25, pm10 = A.get("pm2_5"), A.get("pm10")
+hour = datetime.datetime.now(KST).hour
+DI = 0.81 * temp + 0.01 * hum * (0.99 * temp - 14.3) + 46.3   # 불쾌지수
 
-c1, c2, c3 = st.columns(3)
-c1.metric(f"{ICON} {city} 지금 기온", f"{temp:.0f}°C")
-c2.metric("체감 온도", f"{feel:.0f}°C")
-c3.metric("습도", f"{now['relative_humidity_2m']}%")
 
-# 날씨 → 추천 규칙
-if snowy or (rainy and feel < 18):
-    title, why, variant, pat = ("따뜻하고 달달한 한 잔", "비나 눈이 오는 쌀쌀한 날엔 몸을 데워주는 따뜻한 라떼·초코가 좋아요.",
-                                "HOT", r"라떼|초코|모카|고구마|쌍화|대추|밀크티")
-elif feel < 8:
-    title, why, variant, pat = ("뜨끈한 차·라떼", f"체감 {feel:.0f}°C, 꽤 추워요. 따뜻한 차나 라떼로 손부터 녹여요.",
-                                "HOT", r"차$|티$|라떼|유자|생강|대추|쌍화")
-elif feel < 17:
-    title, why, variant, pat = ("선선한 날의 라떼", "선선한 날엔 부드러운 라떼가 잘 어울려요. 따뜻하게도 시원하게도 좋아요.",
-                                None, r"라떼|카푸치노|마끼아또|마키아또")
-elif feel < 26:
-    title, why, variant, pat = ("시원한 커피 한 잔", "활동하기 좋은 날씨예요. 깔끔한 아이스 커피를 추천해요.",
-                                "ICE", r"아메리카노|콜드브루|라떼")
-else:
-    title, why, variant, pat = ("시원하게 쭉 들이킬 음료", f"체감 {feel:.0f}°C, 더워요! 에이드·스무디·프라페로 열을 식혀요.",
-                                "ICE", r"에이드|스무디|프라페|주스|쉐이크|빽스치노|소다|아이스티")
+# ---------- 메뉴 특징 붙이기 ----------
+TAGS = {
+    "milk": r"라떼|밀크|쉐이크|카푸치노|마끼아또|마키아또|플랫화이트|아인슈페너|크림",
+    "fizzy": r"에이드|소다|콕|탄산|스파클링",
+    "citrus": r"레몬|유자|자몽|한라봉|라임|오렌지|청귤|귤|패션",
+    "tea": r"티$|티\b|차$|블랙티|허브|캐모마일|페퍼민트|녹차|홍차|루이보스|얼그레이|히비스커스",
+    "warming": r"생강|대추|쌍화|유자차|꿀|허니|고구마|율무|핫초코|초코|모카|군밤",
+    "thick": r"프라페|스무디|쉐이크|빽스치노|아이스크림|요거트",
+    "sweet": r"초코|카라멜|바닐라|달콤|흑당|쿠키|모카|딸기|연유|돌체",
+    "juice": r"주스|에이드|아이스티|식혜",
+}
+COLD_ONLY = r"프라페|스무디|에이드|쉐이크|빽스치노|주스|아이스크림|아이스티|소다|콕"
 
-st.subheader(f"{ICON} 오늘은 **{title}**")
-st.info(why)
 
-rows = [r for r in load_menus() if re.search(pat, r["menu_name"]) and "디카페인" not in r["menu_name"]
-        and (variant is None or r.get("variant") in (variant, "전체"))]
-seen, uniq = set(), []
-for r in rows:
-    k = (r["brand"], r["menu_name"])
-    if k not in seen:
-        seen.add(k)
-        uniq.append(r)
-# 브랜드별로 골고루, 날짜·지역이 같으면 같은 추천이 나오도록 고정
-rng = random.Random(f"{datetime.datetime.now(KST).date()}-{city}-{title}")
-picks = []
-for brand in ("컴포즈커피", "메가MGC커피", "빽다방"):
-    pool = [r for r in uniq if r["brand"] == brand]
-    picks += rng.sample(pool, min(2, len(pool)))
-if not picks:
-    st.warning("어울리는 메뉴를 찾지 못했어요.")
-else:
+def features(r):
+    name = r["menu_name"]
+    tags = {k for k, pat in TAGS.items() if re.search(pat, name)}
+    caf = r.get("caffeine") or 0
+    if caf > 0:
+        tags.add("caffeine")
+    v = r.get("variant", "")
+    temp_side = 1 if v == "HOT" else -1 if (v == "ICE" or re.search(COLD_ONLY, name)) else 0
+    return tags, temp_side, caf
+
+
+# ---------- 날씨 → 점수 규칙 ----------
+def rules(feel_c, hum_c, di, raining_, snowing_, rain_p, wind_ms, uv_i, pm25_, hour_):
+    """반환: (따뜻한 음료 선호도 -1~1, 특징별 가산점, 설명 카드 목록)"""
+    hot = max(-1.0, min(1.0, (16 - feel_c) / 10))
+    w, cards = {}, []
+
+    def add(tag, v):
+        w[tag] = w.get(tag, 0) + v
+
+    if feel_c <= 5:
+        cards.append(("🥶", f"체감 {feel_c:.0f}°C", "많이 추워요 → 따뜻한 음료 위주"))
+    elif feel_c >= 27:
+        cards.append(("🥵", f"체감 {feel_c:.0f}°C", "더워요 → 시원한 음료 위주"))
+    else:
+        cards.append(("🌡️", f"체감 {feel_c:.0f}°C", "따뜻하게도 시원하게도 괜찮은 날씨"))
+
+    if di >= 75:
+        add("fizzy", 2.0); add("citrus", 1.5); add("milk", -1.5); add("thick", -0.8)
+        cards.append(("💦", f"습도 {hum_c}% · 불쾌지수 {di:.0f}", "끈적하고 답답해요 → 우유·크림 대신 탄산·상큼한 맛"))
+    elif hum_c >= 80 and feel_c >= 18:
+        add("fizzy", 1.0); add("citrus", 1.0); add("milk", -0.7)
+        cards.append(("💧", f"습도 {hum_c}%", "눅눅한 날 → 산뜻한 음료가 잘 넘어가요"))
+    elif hum_c <= 40:
+        add("tea", 1.5); add("warming", 0.8); add("juice", 0.8); add("caffeine", -0.4)
+        cards.append(("🏜️", f"습도 {hum_c}%", "건조해요 → 목을 촉촉하게 하는 차·수분 많은 음료"))
+
+    if snowing_:
+        hot = min(1.0, hot + 0.4); add("warming", 2.0); add("sweet", 1.0); add("thick", -1.0)
+        cards.append(("❄️", "눈 오는 중", "손 녹이는 달달하고 따뜻한 한 잔 (고구마·초코·유자)"))
+    elif raining_ or rain_p >= 60:
+        hot = min(1.0, hot + 0.3); add("milk", 0.8); add("sweet", 0.6); add("thick", -0.8)
+        txt = "비 오는 중" if raining_ else f"3시간 안에 비 올 확률 {rain_p:.0f}%"
+        cards.append(("🌧️", txt, "우산 들고 한 손 → 흘리기 쉬운 두꺼운 음료는 빼고, 부드러운 라떼"))
+
+    if wind_ms >= 7:
+        hot = min(1.0, hot + 0.25)
+        cards.append(("🌬️", f"바람 {wind_ms:.0f}m/s", "바람이 세서 실제보다 더 춥게 느껴져요 → 아이스는 감점"))
+
+    if uv_i >= 6 and feel_c >= 22:
+        add("juice", 1.5); add("fizzy", 0.8); add("caffeine", -0.5)
+        cards.append(("☀️", f"자외선 {uv_i:.0f}", "햇볕이 강해요 → 땀 흘린 만큼 가볍고 수분 많은 음료"))
+
+    if pm25_ is not None and pm25_ > 35:
+        add("tea", 1.5)
+        if feel_c < 20:
+            add("warming", 0.8)
+        lvl = "매우 나쁨" if pm25_ > 75 else "나쁨"
+        cards.append(("😷", f"초미세먼지 {pm25_:.0f}㎍/㎥ ({lvl})",
+                      "목이 칼칼한 날 → " + ("따뜻한 차" if feel_c < 20 else "목에 부드러운 차·수분 많은 음료")))
+
+    if hour_ >= 19:
+        add("caffeine", -3.0)
+        cards.append(("🌙", f"지금 {hour_}시", "잠들기 전이라 카페인은 크게 감점 (디카페인·차 위주)"))
+    elif hour_ >= 16:
+        add("caffeine", -1.2)
+        cards.append(("🕓", f"지금 {hour_}시", "오후 늦게 마신 카페인은 밤잠에 남아요 → 카페인 조금 감점"))
+    elif hour_ < 11:
+        add("caffeine", 0.8)
+        cards.append(("🌅", f"지금 {hour_}시", "아침이라 커피 한 잔은 가산점"))
+    return hot, w, cards
+
+
+LABEL = {"fizzy": "탄산", "citrus": "상큼한 과일", "milk": "부드러운 우유", "tea": "차", "warming": "몸 녹이는 맛",
+         "thick": "든든한 블렌디드", "sweet": "달달함", "juice": "수분 많은 음료", "caffeine": "카페인"}
+
+
+def rank(menus, hot, w, seed):
+    rng = random.Random(seed)
+    scored = []
+    for r in menus:
+        tags, side, _ = features(r)
+        if side and hot * side < -0.3:      # 추운데 아이스, 더운데 핫은 아예 제외
+            continue
+        temp_score = 2.2 * hot * side if side else -0.3 * abs(hot)
+        parts = [(LABEL[t], w[t]) for t in tags if t in w]
+        s = temp_score + sum(v for _, v in parts) + rng.random() * 0.6
+        why = [f"{'따뜻한' if side > 0 else '시원한'} 음료"] if temp_score > 0.6 else []
+        why += [f"{n} +" for n, v in sorted(parts, key=lambda x: -x[1]) if v > 0][:2]
+        bucket = ("블렌디드" if "thick" in tags else "에이드·주스" if tags & {"fizzy", "juice"} else "차" if "tea" in tags
+                  else "라떼" if "milk" in tags else "커피" if "caffeine" in tags else "기타")
+        scored.append((s, r, why, bucket))
+    scored.sort(key=lambda x: -x[0])
+    picks, seen, per, kinds = [], set(), {}, {}
+    for s, r, why, bucket in scored:   # 브랜드별 2개, 종류별 2개까지만 → 골고루
+        key = (r["brand"], r["menu_name"])
+        if key in seen or per.get(r["brand"], 0) >= 2 or kinds.get(bucket, 0) >= 2:
+            continue
+        seen.add(key)
+        per[r["brand"]] = per.get(r["brand"], 0) + 1
+        kinds[bucket] = kinds.get(bucket, 0) + 1
+        picks.append((r, why))
+        if len(picks) == 6:
+            break
+    return picks
+
+
+# ---------- 화면 ----------
+ICON = icon_for(code, now.get("is_day", 1))
+c1, c2, c3, c4 = st.columns(4)
+c1.metric(f"{ICON} {city} 지금", f"{temp:.0f}°C", f"체감 {feel:.0f}°C", delta_color="off")
+c2.metric("💧 습도", f"{hum}%", f"불쾌지수 {DI:.0f}", delta_color="off")
+c3.metric("🌬️ 바람 · ☀️ 자외선", f"{wind:.0f}m/s · {uv:.0f}", delta_color="off")
+c4.metric("😷 초미세먼지", f"{pm25:.0f}㎍/㎥" if pm25 is not None else "—", f"일교차 {dmax - dmin:.0f}°C", delta_color="off")
+
+# 앞으로 6시간 띠
+times = (hourly.get("time") or [])[:12]
+strip = []
+for i, tm in enumerate(times[:6]):
+    h = tm[-5:-3]
+    strip.append(f"<div class='hs'><small>{h}시</small><b>{icon_for(hourly['weather_code'][i])}</b>"
+                 f"<span>{hourly['apparent_temperature'][i]:.0f}°</span><em>☔{hourly['precipitation_probability'][i] or 0}%</em></div>")
+st.markdown("""<style>.hstrip{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 12px}
+.hs{min-width:78px;flex:1;text-align:center;border-radius:18px;padding:10px 6px;background:rgba(255,252,246,.65);border:1px solid #fff;
+ box-shadow:0 10px 24px -16px #3e2723;animation:hsIn .6s cubic-bezier(.2,.8,.2,1) both}
+.hs:nth-child(2){animation-delay:.06s}.hs:nth-child(3){animation-delay:.12s}.hs:nth-child(4){animation-delay:.18s}.hs:nth-child(5){animation-delay:.24s}.hs:nth-child(6){animation-delay:.3s}
+.hs small{display:block;color:#8a6a55;font-weight:700}.hs b{display:block;font-size:26px;margin:2px 0}.hs span{font-weight:900;color:#3E2723}
+.hs em{display:block;font-style:normal;font-size:12px;color:#5B7FB5;font-weight:700}
+@keyframes hsIn{from{opacity:0;transform:translateY(14px) rotateX(30deg)}to{opacity:1;transform:none}}
+.fc{display:flex;gap:12px;align-items:flex-start;border-radius:18px;padding:12px 14px;margin-bottom:10px;background:rgba(255,252,246,.65);border:1px solid #fff;
+ box-shadow:0 10px 24px -16px #3e2723}
+.fc i{font-style:normal;font-size:28px;line-height:1}.fc b{display:block;color:#3E2723}.fc span{font-size:13.5px;color:#6d5a4a}
+.why{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#ffe7c7;color:#8a4a1f;margin:2px 4px 0 0}
+</style>""", unsafe_allow_html=True)
+if strip:
+    st.markdown("**앞으로 6시간**<div class='hstrip'>" + "".join(strip) + "</div>", unsafe_allow_html=True)
+
+hot, w, cards = rules(feel, hum, DI, raining, snowing, rain_soon, wind, uv, pm25, hour)
+menus = [r for r in load_menus() if "디카페인" not in r["menu_name"] or hour >= 16]
+seed = f"{datetime.datetime.now(KST).date()}-{city}-{hour // 3}"
+
+left, right = st.columns([1, 2])
+with left:
+    st.markdown("#### 🧠 오늘 날씨를 이렇게 읽었어요")
+    for ic, title, body in cards:
+        st.markdown(f"<div class='fc'><i>{ic}</i><div><b>{title}</b><span>{body}</span></div></div>", unsafe_allow_html=True)
+    lean = "따뜻한 음료" if hot > 0.25 else "시원한 음료" if hot < -0.25 else "따뜻·시원 반반"
+    st.caption(f"종합: **{lean}** 쪽으로 기울었어요 (따뜻함 지수 {hot:+.1f})")
+with right:
+    st.markdown("#### ☕ 지금 이 날씨엔")
+    picks = rank(menus, hot, w, seed)
+    if not picks:
+        st.warning("어울리는 메뉴를 찾지 못했어요.")
     cols = st.columns(3)
-    for i, r in enumerate(picks):
+    for i, (r, why) in enumerate(picks):
         with cols[i % 3]:
             menu_card(st, r)
-st.caption(f"날씨: Open-Meteo · 30분마다 새로 불러와요 · 마지막 측정 {now['time'][-5:]}")
+            if why:
+                st.markdown("".join(f"<span class='why'>{x}</span>" for x in why), unsafe_allow_html=True)
+
+# 일교차·날씨 변화가 크면 '이따가' 추천도
+if len(times) >= 4:
+    later_i = 3
+    lf = hourly["apparent_temperature"][later_i]
+    lp = hourly["precipitation_probability"][later_i] or 0
+    lc = hourly["weather_code"][later_i]
+    lhour = int(times[later_i][-5:-3])
+    hot2, w2, _ = rules(lf, hum, DI, 51 <= lc < 95, lc in SNOW_CODES, lp, wind, uv, pm25, lhour)
+    if abs(hot2 - hot) >= 0.35 or (lp >= 60) != (rain_soon >= 60 or raining):
+        st.markdown(f"#### ⏰ {lhour}시쯤엔 이렇게 바뀌어요 · 체감 {lf:.0f}°C {icon_for(lc)} ☔{lp}%")
+        cols = st.columns(6)
+        for i, (r, why) in enumerate(rank(menus, hot2, w2, seed + "-later")):
+            with cols[i % 6]:
+                menu_card(st, r)
+
+st.caption(f"날씨·미세먼지: Open-Meteo · 30분마다 새로 불러와요 · 마지막 측정 {now['time'][-5:]}")

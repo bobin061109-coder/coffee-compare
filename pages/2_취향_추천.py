@@ -3,7 +3,11 @@ import streamlit as st
 import recommendation as rec
 
 st.set_page_config(page_title="취향 맞춤 추천", page_icon="🎯", layout="wide")
-st.title("🎯 취향 맞춤 음료 추천")
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+import theme  # noqa: E402
+theme.page('🎯', '취향 맞춤 음료 추천', '내 입맛을 고르면 세 브랜드에서 딱 맞는 메뉴를 찾아줘요', scene='beans')
 st.caption("선호와 상황을 고르면 추천 메뉴와 이유를 보여드려요.")
 st.info("추천 메뉴와 가격은 recommendation.py의 참고용 데이터이며, 브랜드별 실측 가격 비교값은 아닙니다.")
 answers = {"taste": {}, "mood": {}, "budget": {}}

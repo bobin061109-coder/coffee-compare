@@ -21,8 +21,8 @@ from menudata import load_menus, menu_card  # noqa: E402
 st.set_page_config(page_title="건강기반 추천", page_icon="☕", layout="wide")
 KST = datetime.timezone(datetime.timedelta(hours=9))
 
-st.title("☕ 건강기반 추천")
-st.markdown("스마트워치에 쌓인 심박수·수면·걸음 수를 **자동으로 불러와서** 지금 마시기 좋은 음료를 추천해 드려요.")
+import theme  # noqa: E402
+theme.page("⌚", "건강기반 추천", "워치에 쌓인 수면·심박수·걸음 수를 자동으로 읽고, 지금 마셔도 되는 카페인만큼 골라줘요", scene="spark")
 
 # ---------------------------------------------------------------
 # 1. 동의
@@ -178,8 +178,187 @@ def load_sheet(sid: str):
     return pd.read_excel(io.BytesIO(r.content), sheet_name=None)
 
 
+
+
+# ---------------------------------------------------------------
+# 무료 자동 연동: Health Connect → HC Webhook 앱 → 내 구글 Apps Script → 이 페이지
+# (구독 없이 Health Connect 데이터를 30분마다 보내 줘요)
+# ---------------------------------------------------------------
+import json as _json
+import secrets as _secrets
+
+APPS_SCRIPT = """// 1) 이 코드를 통째로 붙여넣고  2) 배포 → 새 배포 → 웹 앱
+//    실행: 나 / 액세스 권한: 모든 사용자  →  나온 '웹 앱 URL'을 복사하세요.
+const KEY = "__KEY__";   // 이 키가 있어야 데이터를 읽을 수 있어요 (바꾸지 마세요)
+
+function sheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create("워치 데이터");
+  return ss.getSheetByName("raw") || ss.insertSheet("raw");
+}
+function doPost(e) {
+  const sh = sheet_();
+  sh.appendRow([new Date().toISOString(), e.postData ? e.postData.contents : ""]);
+  if (sh.getLastRow() > 400) sh.deleteRows(1, sh.getLastRow() - 400);   // 최근 400번만 보관
+  return ContentService.createTextOutput("ok");
+}
+function doGet(e) {
+  if (!e.parameter || e.parameter.key !== KEY) return ContentService.createTextOutput("[]");
+  const sh = sheet_(), n = sh.getLastRow();
+  const rows = n ? sh.getRange(Math.max(1, n - 150), 1, Math.min(n, 151), 2).getValues() : [];
+  return ContentService.createTextOutput(JSON.stringify(rows.map(r => r[1])))
+         .setMimeType(ContentService.MimeType.JSON);
+}
+"""
+
+HOOK_GUIDE = """
+**한 번만 설정하면 끝 · 구독 없이 무료로 자동 연동돼요.** (폰: 갤럭시/안드로이드)
+1. **삼성 헬스** → 설정 → **Health Connect** 연결 켜기 (워치 기록이 Health Connect로 모여요)
+2. 구글 드라이브에서 **새 구글 시트** 만들기 → 메뉴 **확장 프로그램 → Apps Script**
+3. 아래 코드를 **통째로 복사해서 붙여넣기** → 저장(💾)
+4. 오른쪽 위 **배포 → 새 배포 → 유형: 웹 앱** → 실행: **나**, 액세스: **모든 사용자** → 배포 → 권한 허용
+5. 나온 **웹 앱 URL**을 복사해서 이 페이지 위 칸에 붙여넣기
+6. 플레이스토어에서 **Health Connect Webhook** (개발자 Naveen MC) 설치 → 걸음 수·심박수·수면·안정 시 심박수 권한 허용
+7. 그 앱의 Webhook URL 칸에 **같은 웹 앱 URL**을 넣고, 동기화 간격을 **30분**으로 설정 → 지금 동기화 한 번 누르기
+"""
+
+
+def _num(d, *pats):
+    for k, v in d.items():
+        if any(re.search(p, k, re.IGNORECASE) for p in pats) and isinstance(v, (int, float)) and not isinstance(v, bool):
+            return float(v)
+    return None
+
+
+def _time(d, *pats):
+    for p in pats:
+        for k, v in d.items():
+            if re.search(p, k, re.IGNORECASE) and isinstance(v, (str, int, float)):
+                t = pd.to_datetime(v, errors="coerce", utc=True, unit="ms" if isinstance(v, (int, float)) and v > 1e11 else None)
+                if pd.notna(t):
+                    return t.tz_convert("Asia/Seoul")
+    return None
+
+
+def _records(v):
+    """웹훅 안의 기록 목록을 펼칩니다 (samples 같은 안쪽 목록도)."""
+    out = []
+    for rec in v if isinstance(v, list) else [v]:
+        if not isinstance(rec, dict):
+            continue
+        inner = [x for k, x in rec.items() if isinstance(x, list) and x and isinstance(x[0], dict) and re.search(r"sample|record|data", k)]
+        if inner:
+            for lst in inner:
+                for x in lst:
+                    merged = {**{k: y for k, y in rec.items() if not isinstance(y, list)}, **x}
+                    out.append(merged)
+        else:
+            out.append(rec)
+    return out
+
+
+def parse_webhook(payloads):
+    """HC Webhook 데이터에서 오늘 걸음 수, 최근 심박수, 지난밤 수면, 안정 시 심박수를 뽑아요."""
+    h = {"heart_rate": None, "steps": None, "sleep_hours": None, "resting_hr": None, "timeline": pd.DataFrame()}
+    today = pd.Timestamp.now(tz="Asia/Seoul").normalize()
+    steps, hrs, rests, sleeps = {}, [], [], {}
+    for raw in payloads:
+        try:
+            p = _json.loads(raw) if isinstance(raw, str) else raw
+        except ValueError:
+            continue
+        if not isinstance(p, dict):
+            continue
+        if isinstance(p.get("data"), dict):
+            p = {**p, **p["data"]}
+        for key, val in p.items():
+            k = key.lower()
+            if not isinstance(val, (list, dict)) or k == "data":
+                continue
+            for r in _records(val):
+                if "step" in k:
+                    n = _num(r, r"^count$", r"steps?$", r"^value$")
+                    t = _time(r, r"start", r"time")
+                    if n is not None and t is not None and t >= today:
+                        steps[(str(t), str(_time(r, r"end")))] = n
+                elif "heart" in k and "variab" not in k and "hrv" not in k:
+                    bpm = _num(r, r"bpm", r"beats", r"^value$", r"rate")
+                    t = _time(r, r"^time$", r"time", r"start", r"end")
+                    if bpm and 30 < bpm < 220 and t is not None:
+                        (rests if "rest" in k else hrs).append((t, bpm))
+                elif "sleep" in k:
+                    st_, en = _time(r, r"start"), _time(r, r"end")
+                    dur = _num(r, r"duration.*sec", r"seconds")
+                    hours = dur / 3600 if dur else None
+                    if hours is None:
+                        mins = _num(r, r"duration.*min", r"minutes")
+                        hours = mins / 60 if mins else None
+                    if hours is None and st_ is not None and en is not None:
+                        hours = (en - st_).total_seconds() / 3600
+                    if hours and 0 < hours < 16 and en is not None and en >= today - pd.Timedelta(hours=12):
+                        sleeps[str(st_)] = (en, hours)
+    if steps:
+        h["steps"] = int(sum(steps.values()))
+    if hrs:
+        hrs.sort()
+        h["heart_rate"] = round(hrs[-1][1], 1)
+        tl = hrs[-48:]
+        h["timeline"] = pd.DataFrame({"시간": [t.strftime("%m/%d %H:%M") for t, _ in tl], "심박수 (bpm)": [b for _, b in tl]})
+    if rests:
+        h["resting_hr"] = round(sorted(rests)[-1][1], 1)
+    if sleeps:
+        h["sleep_hours"] = round(sum(x for _, x in sleeps.values()), 1)
+    return h
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def load_hook(url, key):
+    r = requests.get(url, params={"key": key}, timeout=20)
+    r.raise_for_status()
+    data = r.json()
+    if not isinstance(data, list):
+        raise ValueError("Apps Script가 목록을 돌려주지 않았어요.")
+    return data
+
+
 health = {"heart_rate": None, "steps": None, "sleep_hours": None, "resting_hr": None, "timeline": pd.DataFrame()}
-tab_auto, tab_file, tab_demo = st.tabs(["⌚ 워치 자동 연동", "📁 파일로 올리기 (예비)", "🎬 예시로 체험 (발표용)"])
+tab_free, tab_auto, tab_file, tab_demo = st.tabs(["📡 무료 자동 연동 (추천)", "⌚ 시트로 연동 (Health Data Export 앱)",
+                                                  "📁 파일로 올리기", "🎬 예시로 체험 (발표용)"])
+
+with tab_free:
+    hk = st.query_params.get("hk") or _secrets.token_urlsafe(9)
+    hook = st.text_input("내 Apps Script 웹 앱 URL", value=st.query_params.get("hook", ""),
+                         placeholder="https://script.google.com/macros/s/.../exec")
+    with st.expander("처음이라면: 무료 자동 연동 설정 방법 (5분)", expanded=not hook):
+        st.markdown(HOOK_GUIDE)
+        st.code(APPS_SCRIPT.replace("__KEY__", hk), language="javascript")
+        st.caption("코드 안의 KEY는 내 데이터를 나만 읽게 하는 비밀번호예요. 이 페이지 주소에도 같이 기억돼요.")
+    if st.query_params.get("hk") != hk:
+        st.query_params["hk"] = hk
+    if hook:
+        if not re.match(r"^https://script\.google\.com/macros/s/[\w-]+/exec", hook.strip()):
+            st.error("Apps Script ‘웹 앱 URL’이 아닌 것 같아요. https://script.google.com/macros/s/…/exec 모양이에요.")
+        else:
+            if st.query_params.get("hook") != hook.strip():
+                st.query_params["hook"] = hook.strip()   # 즐겨찾기하면 다음엔 바로 열려요
+            try:
+                with st.spinner("워치 데이터를 불러오는 중..."):
+                    payloads = load_hook(hook.strip(), hk)
+                got = parse_webhook(payloads)
+                for k in ("heart_rate", "steps", "sleep_hours", "resting_hr"):
+                    if got[k] is not None:
+                        health[k] = got[k]
+                if not got["timeline"].empty:
+                    health["timeline"] = got["timeline"]
+                if payloads:
+                    st.success(f"📡 워치 데이터 {len(payloads)}번 받음 · 5분마다 새로 읽어요")
+                else:
+                    st.warning("아직 받은 데이터가 없어요. Health Connect Webhook 앱에서 ‘지금 동기화’를 한 번 눌러주세요. "
+                               "(코드의 KEY가 이 페이지 주소의 hk 값과 같아야 해요)")
+                if st.button("🔄 지금 다시 불러오기", key="hook_reload"):
+                    load_hook.clear()
+                    st.rerun()
+            except Exception as exc:
+                st.error(f"Apps Script에서 데이터를 못 읽었어요: {exc}  · 배포할 때 액세스를 ‘모든 사용자’로 했는지 확인해 주세요.")
 
 with tab_auto:
     saved = st.query_params.get("sheet", "")
@@ -249,7 +428,7 @@ if all(health[k] is None for k in ("heart_rate", "steps", "sleep_hours")):
     st.info("워치 데이터가 연결되면 여기에 추천이 나타나요. 먼저 둘러보려면 '🎬 예시로 체험' 탭을 눌러보세요.")
     st.stop()
 if demo_hour is None and health["heart_rate"] is None:
-    st.caption("💓 심박수는 지금 연동 앱(Health Data Export)이 시트로 내보내지 못해서, 걸음 수·수면·시간대로 추천해요.")
+    st.caption("💓 아직 심박수가 안 들어와서 걸음 수·수면·시간대로 추천해요.")
 
 
 # ---------------------------------------------------------------

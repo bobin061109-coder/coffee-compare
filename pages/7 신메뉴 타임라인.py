@@ -11,7 +11,11 @@ from menudata import load_menus, menu_card  # noqa: E402
 
 st.set_page_config(page_title="신메뉴 타임라인", page_icon="🗓️", layout="wide")
 KST = datetime.timezone(datetime.timedelta(hours=9))
-st.title("🗓️ 신메뉴 타임라인")
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+import theme  # noqa: E402
+theme.page('🗓️', '신메뉴 타임라인', '브랜드별 새 메뉴가 언제 나왔는지 한눈에', scene='spark')
 st.markdown("브랜드들이 언제 어떤 신메뉴를 냈는지 한눈에 봐요.")
 
 rows = []

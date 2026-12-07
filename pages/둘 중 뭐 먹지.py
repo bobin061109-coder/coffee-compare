@@ -143,7 +143,11 @@ def score_menu(menu: dict, condition: str, priority: str, weather_pref: str) -> 
 if "battle_history" not in st.session_state:
     st.session_state.battle_history = []
 
-st.title("☕ 저가커피 1:1 메뉴 대결")
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+import theme  # noqa: E402
+theme.page('⚔️', '커피 1:1 메뉴 대결', '세 브랜드의 같은 메뉴를 나란히 놓고 비교해요', scene='beans')
 st.caption("지금 내 상태에 맞는 메뉴를 2개 고르면, 조건에 더 잘 맞는 쪽을 골라드려요.")
 
 # 1. 내 상태 설정
