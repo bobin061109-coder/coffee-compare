@@ -205,6 +205,19 @@ def fetch_nearby_cafes(lat: float, lon: float, radius_m: int = 2000) -> pd.DataF
 
             # 우선순위: 커피전문점 목록 → 제외필터 목록 → 전체(최후 안전장치)
             final_docs = coffee_only or coffee_excluded or all_docs
+            # 가까운 45곳 안에 못 들어도 우리 앱의 3브랜드는 꼭 지도에 나오도록 브랜드 이름으로 한 번 더 찾기
+            for brand_q in ("빽다방", "메가MGC커피", "컴포즈커피"):
+                try:
+                    kr = requests.get(
+                        "https://dapi.kakao.com/v2/local/search/keyword.json",
+                        headers={"Authorization": f"KakaoAK {kakao_key}"},
+                        params={"query": brand_q, "x": lon, "y": lat, "radius": radius_m, "size": 5, "sort": "distance"},
+                        timeout=6,
+                    )
+                    kr.raise_for_status()
+                    final_docs = list(final_docs) + [d for d in kr.json().get("documents", []) if "카페" in d.get("category_name", "")]
+                except Exception:
+                    pass
             if final_docs:
                 seen_ids = set()
                 rows = []
@@ -224,8 +237,8 @@ def fetch_nearby_cafes(lat: float, lon: float, radius_m: int = 2000) -> pd.DataF
 
     query = f"""
     [out:json][timeout:15];
-    node["amenity"="cafe"](around:{radius_m},{lat},{lon});
-    out body 30;
+    nwr["amenity"="cafe"](around:{radius_m},{lat},{lon});
+    out center 300;
     """
     headers = {
         "User-Agent": "cafe-compare-app/1.0 (Streamlit; contact: example@example.com)",
@@ -288,15 +301,28 @@ def fetch_nearby_cafes(lat: float, lon: float, radius_m: int = 2000) -> pd.DataF
     rows = []
     for el in elements:
         tags = el.get("tags", {})
+        if "lat" not in el and "center" in el:   # 건물(way)로 그려진 카페는 가운데 좌표 사용
+            el = {**el, **el["center"]}
+        if "lat" not in el:
+            continue
+        name = tags.get("name:ko") or tags.get("name") or tags.get("brand") or "이름 없는 카페"
         rows.append({
             "cafe_id": str(el["id"]),
-            "name": tags.get("name", "카페 정하기"),
+            "name": name,
             "lat": el["lat"], "lon": el["lon"],
             "takeaway": tags.get("takeaway", "unknown"),
             "internet_access": tags.get("internet_access", "unknown"),
             "outdoor_seating": tags.get("outdoor_seating", "no"),
+            "brand_tag": (tags.get("brand") or "") + " " + (tags.get("name:en") or ""),
         })
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return df
+    df["_d"] = (df["lat"] - lat) ** 2 + ((df["lon"] - lon) * 0.8) ** 2
+    df = df.sort_values("_d")
+    ours = df[(df["name"] + df["brand_tag"]).str.contains("빽다방|Paik|메가|Mega|컴포즈|Compose", case=False, regex=True)]
+    df = pd.concat([df.head(60), ours.head(15)]).drop_duplicates("cafe_id")
+    return df.drop(columns=["_d", "brand_tag"])
 
 
 nearby_df = fetch_nearby_cafes(lat, lon)
@@ -309,9 +335,9 @@ if nearby_df.empty:
     st.warning("반경 내 카페 정보를 찾지 못했습니다.")
     st.stop()
 
-LOWCOST = ["메가", "컴포즈", "빽다방", "더벤티", "매머드", "하삼동", "텐퍼센트", "감성커피", "커피에반하다",
+LOWCOST = ["메가", "컴포즈", "빽다방", "paik", "mega", "compose", "theventi", "mammoth", "더벤티", "매머드", "하삼동", "텐퍼센트", "감성커피", "커피에반하다",
            "우지커피", "카페봄봄", "그라찌에", "요거프레소", "커피온리", "만랩", "바나프레소", "빈스빈스", "읍천리"]
-FRANCHISE = ["스타벅스", "투썸", "이디야", "할리스", "파스쿠찌", "폴바셋", "커피빈", "엔제리너스", "탐앤탐스",
+FRANCHISE = ["starbucks", "twosome", "ediya", "hollys", "스타벅스", "투썸", "이디야", "할리스", "파스쿠찌", "폴바셋", "커피빈", "엔제리너스", "탐앤탐스",
              "블루보틀", "공차", "드롭탑", "커피베이", "달콤", "카페베네", "빈브라더스", "테라로사", "던킨", "파리바게뜨"]
 KIND_STYLE = {  # 종류: (색 RGB, 지도 범례 글자)
     "저가 프랜차이즈": ([235, 120, 40], "🟠"),
@@ -321,7 +347,7 @@ KIND_STYLE = {  # 종류: (색 RGB, 지도 범례 글자)
 
 
 def cafe_kind(name):
-    n = str(name).replace(" ", "")
+    n = str(name).replace(" ", "").lower()
     if any(k in n for k in LOWCOST):
         return "저가 프랜차이즈"
     if any(k in n for k in FRANCHISE):
