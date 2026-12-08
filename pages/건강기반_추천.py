@@ -538,9 +538,19 @@ else:
 # 실제 판매 음료에서 고르기 (공식 카페인 표기가 있는 메뉴만)
 GROUPS = {
     "☕ 커피": r"아메리카노|리카노|에스프레소|콜드브루|커피|샷",
-    "🥛 라떼·달달": r"라떼|모카|마끼아또|마키아또|카푸치노|빽스치노|프라페|쉐이크|스무디|초코|밀크티",
-    "🍹 에이드·주스·티": r"에이드|주스|아이스티|티$|차$|소다|유자|레몬|자몽|캐모마일|루이보스|민트",
+    "🥛 라떼": r"라떼|모카|마끼아또|마키아또|카푸치노|초코|밀크티|플랫화이트|아인슈페너|미숫가루|우유",
+    "🍧 스무디·프라페": r"빽스치노|프라페|쉐이크|스무디|요거트|블렌디드|아이스크림|크러쉬|슬러시",
+    "🍹 에이드·주스·티": r"에이드|주스|아이스티|티$|차$|소다|유자|레몬|자몽|캐모마일|루이보스|민트|모히또|네이드|뱅쇼|수정과|아망추|드링크",
 }
+# 한 메뉴는 한 칸에만: 스무디·프라페 → 라떼 → 에이드·주스·티 → 커피 순서로 먼저 맞는 칸
+GROUP_PRIORITY = ["🍧 스무디·프라페", "🥛 라떼", "🍹 에이드·주스·티", "☕ 커피"]
+
+
+def group_of(name):
+    for g in GROUP_PRIORITY:
+        if re.search(GROUPS[g], name):
+            return g
+    return None
 rows = [r for r in load_menus() if r["caffeine"] is not None and lo <= r["caffeine"] <= hi
         and not re.search(r"빽사이즈|왕메가|메가리카노|ARIH", r["menu_name"])
         and (kcal_cap is None or r["kcal_n"] is None or r["kcal_n"] <= kcal_cap)]
@@ -553,10 +563,8 @@ for r in sorted(rows, key=lambda r: (abs(r["caffeine"] - target), r["kcal_n"] or
     best.setdefault((r["brand"], r["menu_name"]), r)
 picks = list(best.values())
 order = list(GROUPS)
-if prefer == "drink":
-    order = ["🍹 에이드·주스·티", "🥛 라떼·달달", "☕ 커피"]
-if hi <= 15:
-    order = ["🍹 에이드·주스·티", "🥛 라떼·달달", "☕ 커피"]
+if prefer == "drink" or hi <= 15:
+    order = ["🍹 에이드·주스·티", "🍧 스무디·프라페", "🥛 라떼", "☕ 커피"]
 if not picks:
     st.info("조건에 맞는 음료를 찾지 못했어요. 온도를 '상관없음'으로 바꿔보세요.")
 else:
@@ -564,7 +572,7 @@ else:
     tabs = st.tabs(order)
     for tab, g in zip(tabs, order):
         with tab:
-            pool = [r for r in picks if re.search(GROUPS[g], r["menu_name"])]
+            pool = [r for r in picks if group_of(r["menu_name"]) == g]
             if not pool:
                 st.caption("이 종류에서는 조건에 맞는 음료가 없어요.")
                 continue
