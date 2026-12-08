@@ -122,6 +122,11 @@ def features(r):
     caf = r.get("caffeine") or 0
     if caf > 0:
         tags.add("caffeine")
+    kcal = r.get("kcal_n")
+    if "thick" in tags or "cream" in tags or (kcal is not None and kcal >= 300):
+        tags.add("heavy")      # 든든·무거운 음료 (스무디·프라페·크림·고열량)
+    elif kcal is None or kcal <= 150:
+        tags.add("light")      # 가벼운 음료 (차·아메리카노·주스 등)
     v = r.get("variant", "")
     temp_side = 1 if v == "HOT" else -1 if (v == "ICE" or re.search(COLD_ONLY, name)) else 0
     return tags, temp_side, caf
@@ -178,19 +183,29 @@ def rules(feel_c, hum_c, di, raining_, snowing_, rain_p, wind_ms, uv_i, pm25_, h
         cards.append(("😷", f"초미세먼지 {pm25_:.0f}㎍/㎥ ({lvl})",
                       "목이 칼칼한 날 → " + ("따뜻한 차" if feel_c < 20 else "목에 부드러운 차·수분 많은 음료")))
 
-    if hour_ >= 19:
-        add("caffeine", -3.0)
-        cards.append(("🌙", f"지금 {hour_}시", "잠들기 전이라 카페인은 크게 감점 (디카페인·차 위주)"))
-    elif hour_ >= 16:
-        add("caffeine", -1.2)
-        cards.append(("🕓", f"지금 {hour_}시", "오후 늦게 마신 카페인은 밤잠에 남아요 → 카페인 조금 감점"))
-    elif hour_ < 11:
-        add("caffeine", 0.8)
-        cards.append(("🌅", f"지금 {hour_}시", "아침이라 커피 한 잔은 가산점"))
+    # 시간대: 밤·이른 아침엔 가볍게, 한낮엔 스무디·프라페 같은 든든한 음료도 OK
+    if hour_ >= 21 or hour_ < 6:
+        add("caffeine", -3.0); add("heavy", -2.0); add("light", 1.0)
+        cards.append(("🌙", f"지금 {hour_}시 · 밤", "곧 잘 시간 → 카페인·무거운 음료는 크게 감점, 가벼운 차·주스 위주"))
+    elif hour_ >= 19:
+        add("caffeine", -3.0); add("heavy", -1.2); add("light", 0.6)
+        cards.append(("🌆", f"지금 {hour_}시 · 저녁", "저녁엔 카페인은 빼고, 너무 무겁지 않은 음료로"))
+    elif hour_ >= 11:
+        add("heavy", 1.2)
+        if hour_ >= 16:
+            add("caffeine", -1.2)
+        cards.append(("🍧", f"지금 {hour_}시 · 한낮", "활동하는 시간 → 스무디·프라페처럼 든든한 음료도 간식 겸 좋아요"
+                      + (" (오후 늦은 카페인은 조금 감점)" if hour_ >= 16 else "")))
+    elif hour_ >= 9:
+        add("caffeine", 0.8); add("heavy", -0.3)
+        cards.append(("☀️", f"지금 {hour_}시 · 오전", "하루 시작 → 커피 한 잔 가산점"))
+    else:
+        add("caffeine", 0.8); add("heavy", -1.5); add("light", 0.8)
+        cards.append(("🌅", f"지금 {hour_}시 · 이른 아침", "빈속엔 무거운 음료보다 가벼운 음료 + 커피 한 잔"))
     return hot, w, cards
 
 
-LABEL = {"big": "큰 컵", "cream": "크림 토핑", "fizzy": "탄산", "citrus": "상큼한 과일", "milk": "부드러운 우유", "tea": "차", "warming": "몸 녹이는 맛",
+LABEL = {"heavy": "든든한 음료", "light": "가벼운 음료", "big": "큰 컵", "cream": "크림 토핑", "fizzy": "탄산", "citrus": "상큼한 과일", "milk": "부드러운 우유", "tea": "차", "warming": "몸 녹이는 맛",
          "thick": "든든한 블렌디드", "sweet": "달달함", "juice": "수분 많은 음료", "caffeine": "카페인"}
 
 

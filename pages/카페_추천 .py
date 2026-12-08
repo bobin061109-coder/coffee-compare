@@ -335,23 +335,25 @@ if nearby_df.empty:
     st.warning("반경 내 카페 정보를 찾지 못했습니다.")
     st.stop()
 
-LOWCOST = ["메가", "컴포즈", "빽다방", "paik", "mega", "compose", "theventi", "mammoth", "더벤티", "매머드", "하삼동", "텐퍼센트", "감성커피", "커피에반하다",
-           "우지커피", "카페봄봄", "그라찌에", "요거프레소", "커피온리", "만랩", "바나프레소", "빈스빈스", "읍천리"]
-FRANCHISE = ["starbucks", "twosome", "ediya", "hollys", "스타벅스", "투썸", "이디야", "할리스", "파스쿠찌", "폴바셋", "커피빈", "엔제리너스", "탐앤탐스",
-             "블루보틀", "공차", "드롭탑", "커피베이", "달콤", "카페베네", "빈브라더스", "테라로사", "던킨", "파리바게뜨"]
-KIND_STYLE = {  # 종류: (색 RGB, 지도 범례 글자)
-    "저가 프랜차이즈": ([235, 120, 40], "🟠"),
-    "일반 프랜차이즈": ([70, 110, 200], "🔵"),
+COFFEEPICK = ["빽다방", "컴포즈", "메가", "paik", "compose", "megacoffee", "mega mgc", "megamgc"]   # 우리 앱(CoffeePick)이 비교하는 3브랜드
+FRANCHISE = ["starbucks", "twosome", "ediya", "hollys", "theventi", "mammoth", "스타벅스", "투썸", "이디야", "할리스", "파스쿠찌",
+             "폴바셋", "커피빈", "엔제리너스", "탐앤탐스", "블루보틀", "공차", "드롭탑", "커피베이", "달콤", "카페베네", "빈브라더스",
+             "테라로사", "던킨", "파리바게뜨", "더벤티", "매머드", "하삼동", "텐퍼센트", "감성커피", "커피에반하다", "우지커피",
+             "카페봄봄", "그라찌에", "요거프레소", "커피온리", "만랩", "바나프레소", "빈스빈스", "읍천리", "투썸플레이스",
+             "할리스커피", "셀렉토", "커피나무", "토프레소", "블루샥", "와플대학", "설빙", "배스킨", "공차", "팀홀튼", "tim hortons"]
+KIND_STYLE = {  # 종류: (색 RGB, 범례 아이콘)
+    "커피픽 커피": ([235, 120, 40], "☕"),
+    "프랜차이즈": ([70, 110, 200], "🔵"),
     "개인 카페": ([40, 160, 90], "🟢"),
 }
 
 
 def cafe_kind(name):
     n = str(name).replace(" ", "").lower()
-    if any(k in n for k in LOWCOST):
-        return "저가 프랜차이즈"
-    if any(k in n for k in FRANCHISE):
-        return "일반 프랜차이즈"
+    if any(k.replace(" ", "") in n for k in COFFEEPICK):
+        return "커피픽 커피"
+    if any(k.replace(" ", "") in n for k in FRANCHISE):
+        return "프랜차이즈"
     return "개인 카페"
 
 
@@ -391,7 +393,7 @@ try:
         map_provider="carto", map_style="light",
         tooltip={"text": "{name}\n{kind}"},
     ))
-    st.caption("⚫ 내 위치 · " + " · ".join(f"{v[1]} {k}" for k, v in KIND_STYLE.items())
+    st.caption("⚫ 내 위치 · " + " · ".join(f"{v[1]} {k}" for k, v in KIND_STYLE.items()) + " (커피픽 커피 = 빽다방·컴포즈·메가)"
                + " · 지도를 두 손가락으로 돌리면 3D로 기울어져요")
 except Exception:
     st.map(show_df.rename(columns={"lat": "latitude", "lon": "longitude"}), color="color")
