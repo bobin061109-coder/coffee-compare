@@ -29,9 +29,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 .chip.dead{opacity:.35;text-decoration:line-through}
 .chip .ico{font-size:18px}
 #hint{bottom:18px;left:50%;transform:translateX(-50%);font-size:13px;text-align:center;width:max-content;max-width:90%;line-height:1.4}
-#meter{position:absolute;right:14px;top:120px;width:14px;height:42%;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);overflow:hidden}
-#meter i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#7fd68a,#ffd166 60%,#ff5a3c);transition:height .1s}
-#meterLbl{position:absolute;right:6px;top:100px;font-size:10px;font-weight:800;color:#f3dcc0}
 #flash{position:absolute;top:36%;left:50%;transform:translate(-50%,0) scale(.6);font-size:30px;font-weight:900;color:#7fe39a;opacity:0;pointer-events:none;
   text-shadow:0 4px 18px rgba(0,0,0,.6);transition:opacity .15s,transform .3s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}
 #flash.on{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -59,7 +56,6 @@ p{font-size:13.5px;color:#f3dcc0;line-height:1.55}
   <canvas id="c"></canvas>
   <div id="turn" class="pill">준비중</div>
   <div id="players"></div>
-  <div id="meterLbl">위험</div><div id="meter"><i id="meterFill"></i></div>
   <div id="hint" class="pill">짧게 탭 = 찔끔 · 꾹 누르기 = 콸콸 (떼면 멈춤)</div>
   <div id="flash"></div>
   <div id="start" class="screen">
@@ -86,7 +82,7 @@ function resize(){const r=wrap.getBoundingClientRect();DPR=Math.min(2,devicePixe
 new ResizeObserver(resize).observe(wrap);resize();
 const $=id=>document.getElementById(id);
 const turnEl=$('turn'),playersEl=$('players'),hintEl=$('hint'),flash=$('flash'),startScreen=$('start'),rpsScreen=$('rps'),
-      rpsResult=$('rpsResult'),over=$('over'),op=$('op'),ot=$('ot'),meterFill=$('meterFill');
+      rpsResult=$('rpsResult'),over=$('over'),op=$('op'),ot=$('ot');
 
 let botCount=1;
 document.querySelectorAll('#opts .opt').forEach(o=>o.addEventListener('click',()=>{
@@ -142,11 +138,23 @@ function nextPrompt(){
   else{turnEl.textContent='🙂 내 차례!';hintEl.textContent='짧게 탭 = 찔끔 · 꾹 누르기 = 콸콸 (떼면 멈춤)';S.acting=false}
 }
 function botStart(){
-  if(S.over)return;const head=S.capacity-S.bulge;let target;
-  if(head<.25)target=.04+Math.random()*.05;else if(head<.6)target=.1+Math.random()*.12;else target=.2+Math.random()*.3;
-  if(Math.random()<.12)target+=.25;
-  S.pour={who:'bot',poured:0,target,timed:Math.random()<.5,rate:.9};
-  turnEl.textContent=S.players[S.cur].ico+' '+S.players[S.cur].name+' 따르는 중… ☕';
+  if(S.over)return;
+  // 봇은 진짜 한계(capacity)를 모르고, 눈에 보이는 커피 높이만 보고 판단해요 (사람처럼)
+  let target, rate=.9;
+  if(S.fill<.97){
+    // 컵이 덜 찼으면 보통 첫 사람은 가장자리까지 콸콸 채워요
+    const goal=Math.random()<.2?1.0+Math.random()*.08:.9+Math.random()*.09;   // 가끔은 살짝 볼록하게까지
+    target=Math.max(.02,(Math.min(1,goal)-S.fill)/.9+(goal>1?(goal-1)/.28:0));
+    rate=1.5;
+  }else{
+    const b=S.bulge;
+    if(b<.15)target=.08+Math.random()*.14;        // 아직 평평 → 꽤 부음
+    else if(b<.45)target=.04+Math.random()*.08;   // 볼록해지기 시작 → 조심
+    else target=.015+Math.random()*.035;          // 많이 볼록 → 한두 방울
+    if(Math.random()<.1)target*=2.5;              // 가끔 욕심내다 실수
+  }
+  S.pour={who:'bot',poured:0,target,timed:Math.random()<.5,rate};
+  turnEl.textContent=S.players[S.cur].ico+' '+S.players[S.cur].name+(S.fill<.97?' 콸콸 채우는 중… ☕':' 조심조심… ☕');
 }
 function finish(winner){
   S.over=true;
@@ -217,7 +225,6 @@ function loop(now){
     for(const p of S.drops){p.x+=p.vx*d;p.y+=p.vy*d;p.vy+=520*d;p.life-=d}S.drops=S.drops.filter(p=>p.life>0);
   }
   const risk=S?Math.min(1,S.bulge/Math.max(.05,S.capacity)):0;
-  meterFill.style.height=(risk*100).toFixed(0)+'%';
   draw(risk);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -272,7 +279,7 @@ function draw(risk){
       ctx.fillStyle=bodyG;ctx.beginPath();ctx.moveTo(L(wy)+3,wy);ctx.lineTo(L(botY)+3,botY);ctx.ellipse(cx,botY,rBot-3,eB-1,0,Math.PI,0,true);
       ctx.lineTo(R(wy)-3,wy);ctx.ellipse(wcx,wy,wr-3,we,0,0,Math.PI,false);ctx.fill();
       // 크레마 윗면
-      const dome=S.bulge>.003?Math.min(1.25,S.bulge/Math.max(.3,S.capacity))*gh*.17:0;
+      const dome=S.bulge>.003?Math.min(1.35,S.bulge/1.1)*gh*.17:0;
       const topG=ctx.createRadialGradient(wcx-wr*.3,wy-we*.4-dome,4,wcx,wy-dome*.5,wr*1.1);
       topG.addColorStop(0,'#e9b98a');topG.addColorStop(.45,'#b8733f');topG.addColorStop(1,'#6e3a18');
       if(dome>0){
@@ -282,8 +289,6 @@ function draw(risk){
         // 돔 하이라이트
         const hl=ctx.createRadialGradient(wcx-wr*.35,wy-dome*.85,1,wcx-wr*.35,wy-dome*.85,wr*.45);
         hl.addColorStop(0,'rgba(255,255,255,.55)');hl.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=hl;ctx.fillRect(wcx-wr,wy-dome*1.6,wr*2,dome*1.6+we);
-        if(risk>.72){const a=Math.min(1,(risk-.72)*3.5)*(.6+.4*Math.sin(S.t*18));ctx.strokeStyle=`rgba(255,90,60,${a})`;ctx.lineWidth=3;ctx.shadowColor='#ff5a3c';ctx.shadowBlur=14;
-          ctx.beginPath();ctx.moveTo(wcx-wr+2,wy);ctx.bezierCurveTo(wcx-wr*1.02,wy-dome*1.25+wob,wcx+wr*1.02,wy-dome*1.25+wob,wcx+wr-2,wy);ctx.stroke();ctx.shadowBlur=0}
       }else{
         ctx.fillStyle=topG;ctx.beginPath();ctx.ellipse(wcx,wy+wob*.3,wr-3,we,0,0,7);ctx.fill();
       }
@@ -317,7 +322,7 @@ function draw(risk){
   ctx.fillStyle='#5a3a26';ctx.fillRect(-14,-38,36,8);ctx.restore();
   if(pourOn){
     const sx=kx-62*Math.cos(tilt)+34*Math.sin(tilt), sy=ky-62*Math.sin(tilt)-34*Math.cos(tilt)+6;
-    const wy=botY-(botY-topY)*S.fill - (S.bulge>.003?Math.min(1.25,S.bulge/Math.max(.3,S.capacity))*gh*.17:0);
+    const wy=botY-(botY-topY)*S.fill - (S.bulge>.003?Math.min(1.35,S.bulge/1.1)*gh*.17:0);
     const sg=ctx.createLinearGradient(sx,sy,cx,wy);sg.addColorStop(0,'rgba(120,60,25,.95)');sg.addColorStop(1,'rgba(80,38,14,.95)');
     ctx.strokeStyle=sg;ctx.lineCap='round';ctx.lineWidth=7+Math.sin(S.t*40)*1.2;
     ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx-6,(sy+wy)/2,cx,wy);ctx.stroke();
@@ -340,4 +345,4 @@ window.__surf={get S(){return S},startGame,release};
 """
 
 components.html(GAME_HTML, height=800, scrolling=False)
-st.caption("화면을 마우스로 움직이거나 폰을 기울이면 컵을 보는 각도가 바뀌어요 · 오른쪽 막대는 넘칠 위험도예요")
+st.caption("화면을 마우스로 움직이거나 폰을 기울이면 컵을 보는 각도가 바뀌어요")

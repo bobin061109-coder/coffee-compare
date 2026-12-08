@@ -108,6 +108,8 @@ TAGS = {
     "tea": r"티$|티\b|차$|블랙티|허브|캐모마일|페퍼민트|녹차|홍차|루이보스|얼그레이|히비스커스",
     "warming": r"생강|대추|쌍화|유자차|꿀|허니|고구마|율무|핫초코|초코|모카|군밤",
     "thick": r"프라페|스무디|쉐이크|빽스치노|아이스크림|요거트",
+    "big": r"빽사이즈|메가리카노|왕메가|대용량|점보|1L|리터",
+    "cream": r"크림|휘핑|아인슈페너|빽스치노|쉐이크|프라페|아이스크림",
     "sweet": r"초코|카라멜|바닐라|달콤|흑당|쿠키|모카|딸기|연유|돌체",
     "juice": r"주스|에이드|아이스티|식혜",
 }
@@ -155,9 +157,10 @@ def rules(feel_c, hum_c, di, raining_, snowing_, rain_p, wind_ms, uv_i, pm25_, h
         hot = min(1.0, hot + 0.4); add("warming", 2.0); add("sweet", 1.0); add("thick", -1.0)
         cards.append(("❄️", "눈 오는 중", "손 녹이는 달달하고 따뜻한 한 잔 (고구마·초코·유자)"))
     elif raining_ or rain_p >= 60:
-        hot = min(1.0, hot + 0.3); add("milk", 0.8); add("sweet", 0.6); add("thick", -0.8)
+        hot = min(1.0, hot + 0.3); add("big", -2.0); add("cream", -1.2); add("thick", -0.6)
         txt = "비 오는 중" if raining_ else f"3시간 안에 비 올 확률 {rain_p:.0f}%"
-        cards.append(("🌧️", txt, "우산 들고 한 손 → 흘리기 쉬운 두꺼운 음료는 빼고, 부드러운 라떼"))
+        cards.append(("🌧️", txt, "비가 오면 몸이 쉽게 식어요 → 따뜻한 쪽에 가산점"))
+        cards.append(("☂️", "우산 때문에 한 손만 자유", "무겁고 큰 컵(빽사이즈·메가 등), 크림·휘핑이 올라가 흘리기 쉬운 음료는 감점 → 기본 사이즈 위주"))
 
     if wind_ms >= 7:
         hot = min(1.0, hot + 0.25)
@@ -187,7 +190,7 @@ def rules(feel_c, hum_c, di, raining_, snowing_, rain_p, wind_ms, uv_i, pm25_, h
     return hot, w, cards
 
 
-LABEL = {"fizzy": "탄산", "citrus": "상큼한 과일", "milk": "부드러운 우유", "tea": "차", "warming": "몸 녹이는 맛",
+LABEL = {"big": "큰 컵", "cream": "크림 토핑", "fizzy": "탄산", "citrus": "상큼한 과일", "milk": "부드러운 우유", "tea": "차", "warming": "몸 녹이는 맛",
          "thick": "든든한 블렌디드", "sweet": "달달함", "juice": "수분 많은 음료", "caffeine": "카페인"}
 
 
