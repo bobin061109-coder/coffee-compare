@@ -402,6 +402,20 @@ except Exception:
 # 4. 실제 체크인 / 체크아웃 (개인 방문 기록을 진짜로 쌓는 부분)
 # ---------------------------------------------------------------------------
 
+PICK_BRANDS = ["빽다방", "컴포즈커피", "메가MGC커피"]   # 커피픽 3브랜드만 기록
+
+
+def to_brand(name):
+    n = str(name).replace(" ", "").lower()
+    if "빽다방" in n or "paik" in n:
+        return "빽다방"
+    if "컴포즈" in n or "compose" in n:
+        return "컴포즈커피"
+    if "메가" in n or "mega" in n:
+        return "메가MGC커피"
+    return None
+
+
 st.subheader("2. 체크인 / 체크아웃")
 open_visit = get_open_visit(conn, user_id)
 
@@ -412,15 +426,12 @@ if open_visit:
         end_open_visit(conn, user_id)
         st.rerun()
 else:
-    cafe_options = ["카페 정하기"] + nearby_df["name"].tolist()
-    cafe_choice = st.selectbox("지금 있는(또는 방문할) 카페를 선택하세요", cafe_options)
-    companions = st.number_input("동반 인원", min_value=0, max_value=20, value=0)
-    if st.button("🚪 체크인 (지금 들어감)") :
+    cafe_choice = st.selectbox("지금 있는(또는 방문할) 카페를 선택하세요", ["카페 정하기"] + PICK_BRANDS)
+    if st.button("🚪 체크인 (지금 들어감)"):
         if cafe_choice == "카페 정하기":
             st.warning("카페를 먼저 정해주세요.")
         else:
-            row = nearby_df[nearby_df["name"] == cafe_choice].iloc[0]
-            start_visit(conn, user_id, row["cafe_id"], row["name"], companions)
+            start_visit(conn, user_id, cafe_choice, cafe_choice, 0)
             st.rerun()
 
 st.caption("실제 매장에 도착/퇴장할 때 버튼을 눌러 기록하면, 이 기록이 쌓여서 아래 분석·추천에 사용됩니다.")
@@ -437,12 +448,17 @@ if my_visits.empty:
     st.info("아직 완료된 방문 기록이 없습니다. 위에서 체크인 → 체크아웃을 해보세요.")
     st.stop()
 
+my_visits["cafe_name"] = my_visits["cafe_name"].map(to_brand)
+my_visits = my_visits[my_visits["cafe_name"].notna()]
+if my_visits.empty:
+    st.info("아직 커피픽 카페(빽다방·컴포즈·메가) 방문 기록이 없습니다.")
+    st.stop()
 history_view = my_visits.copy()
 history_view["방문일시"] = history_view["check_in"].dt.strftime("%m/%d %H:%M")
 history_view["체류시간"] = history_view["duration_min"].round(0).astype(int).astype(str) + "분"
 st.dataframe(
-    history_view[["cafe_name", "방문일시", "체류시간", "companions"]]
-    .rename(columns={"cafe_name": "카페", "companions": "동반 인원"}),
+    history_view[["cafe_name", "방문일시", "체류시간"]]
+    .rename(columns={"cafe_name": "카페"}),
     use_container_width=True,
 )
 
@@ -471,12 +487,8 @@ BRIEF_MAX_MIN = 120    # 20분~2시간은 잠시 휴식
 def cafe_personal_profile(cafe_name: str) -> Dict:
     visits = my_visits[my_visits["cafe_name"] == cafe_name]
     if visits.empty:
-        return {"visit_count": 0, "avg_duration": 0.0, "avg_companions": 0.0}
-    return {
-        "visit_count": len(visits),
-        "avg_duration": visits["duration_min"].mean(),
-        "avg_companions": visits["companions"].mean(),
-    }
+        return {"visit_count": 0, "avg_duration": 0.0}
+    return {"visit_count": len(visits), "avg_duration": visits["duration_min"].mean()}
 
 
 def classify_purpose(avg_dur: float) -> Purpose:
@@ -497,12 +509,11 @@ st.caption(
 )
 
 grouped: Dict[Purpose, List] = {p: [] for p in Purpose}
-for _, row in nearby_df.iterrows():
-    profile = cafe_personal_profile(row["name"])
+for brand in PICK_BRANDS:
+    profile = cafe_personal_profile(brand)
     if profile["visit_count"] == 0:
         continue  # 실제 방문한 적 없는 카페는 추천하지 않음
-    purpose = classify_purpose(profile["avg_duration"])
-    grouped[purpose].append((row, profile))
+    grouped[classify_purpose(profile["avg_duration"])].append(({"name": brand}, profile))
 
 for p in grouped:
     grouped[p].sort(key=lambda x: -x[1]["visit_count"])
