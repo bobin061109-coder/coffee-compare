@@ -11,7 +11,7 @@ from menudata import label, load_menus, menu_card  # noqa: E402
 
 st.set_page_config(page_title="오늘 밤 잠 계산기", page_icon="🌙", layout="wide")
 KST = datetime.timezone(datetime.timedelta(hours=9))
-BASE_HALF_LIFE = 5.0   # 카페인 반감기(성인 평균, 사람마다 3~7시간) → 아래 '내 체질'로 조정
+BASE_HALF_LIFE = 5.0   # 카페인 반감기(성인 평균, 사람마다 3~7시간) (평균값 사용)
 BASE_SLEEP_OK = 50.0   # 이 아래로 내려가면 잠들기 편하다고 봄 → 내 기록이 쌓이면 학습해서 바꿈
 DAILY_LIMIT = 400      # 식약처 성인 하루 최대 권고량
 DEFAULT_MANUAL_MG = 100  # 카페인 정보가 없는 음료의 직접 입력 기본값(임시 추정치)
@@ -47,18 +47,13 @@ qp = st.query_params
 SENS = {"예민해요 (오후 커피도 잠 깨요)": 30.0, "보통": 50.0, "둔한 편 (밤에 마셔도 잘 자요)": 80.0}
 with st.container(border=True):
     st.markdown("#### 🧬 내 카페인 체질")
-    st.caption("카페인이 몸에서 빠지는 속도는 사람마다 3~7시간으로 달라요. 아래를 고르면 계산이 나에게 맞춰져요. (주소에 기억돼요)")
-    a, b = st.columns(2)
-    smoke = a.toggle("🚬 담배를 피워요", value=qp.get("sm") == "1", help="흡연하면 간이 카페인을 더 빨리 분해해요 (반감기 약 30~50% 짧아짐)")
-    pill = a.toggle("💊 경구 피임약을 먹어요", value=qp.get("pl") == "1", help="피임약은 카페인 분해를 늦춰서 반감기가 약 2배 가까이 길어져요")
-    preg = a.toggle("🤰 임신 중이에요", value=qp.get("pg") == "1", help="임신 중엔 반감기가 크게 길어져요. 카페인 양은 꼭 의사와 상담하세요")
-    sens = b.radio("☕ 커피에 얼마나 예민해요?", list(SENS), index=list(SENS.values()).index(float(qp.get("ss", 50))) if qp.get("ss") in ("30.0", "50.0", "80.0", "30", "50", "80") else 1)
-    for k, v in (("sm", "1" if smoke else "0"), ("pl", "1" if pill else "0"), ("pg", "1" if preg else "0"), ("ss", str(SENS[sens]))):
-        if qp.get(k) != v:
-            qp[k] = v
+    st.caption("카페인에 반응하는 정도는 사람마다 달라요. 고르면 계산이 나에게 맞춰지고, 아래 잠 기록이 쌓이면 더 정확해져요. (주소에 기억돼요)")
+    sens = st.radio("☕ 커피에 얼마나 예민해요?", list(SENS), horizontal=True,
+                    index=list(SENS.values()).index(float(qp.get("ss"))) if qp.get("ss") in ("30.0", "50.0", "80.0") else 1)
+    if qp.get("ss") != str(SENS[sens]):
+        qp["ss"] = str(SENS[sens])
 
-HALF_LIFE_H = BASE_HALF_LIFE * (0.65 if smoke else 1) * (1.8 if pill else 1) * (2.5 if preg else 1)
-HALF_LIFE_H = round(max(2.5, min(15.0, HALF_LIFE_H)), 1)
+HALF_LIFE_H = BASE_HALF_LIFE
 SLEEP_OK_MG = SENS[sens]
 
 # 내 수면 기록으로 '잘 잘 수 있는 카페인 한계'를 학습
