@@ -497,7 +497,7 @@ def plan(h, hour):
         factors.append(("👟", "걸음 수", "기록 없음", "걸음 기록이 없어요."))
     elif steps >= 10000:
         prefer, kcal_cap = "drink", 400
-        factors.append(("🏃", "걸음 수", f"{steps:,}보 · 아주 많음", "땀을 많이 흘렸을 수 있어요. 수분 보충되는 에이드·주스·티를 먼저 보여줘요."))
+        factors.append(("🏃", "걸음 수", f"{steps:,}보 · 아주 많음", "땀을 많이 흘렸을 수 있어요. 수분 보충되는 에이드·주스·티를 먼저 보여주고, 아래에 단백질 음료도 추천해요."))
     elif steps >= 6000:
         kcal_cap = 350
         factors.append(("🚶", "걸음 수", f"{steps:,}보 · 활발", "충분히 움직였어요. 달달한 라떼도 괜찮아요."))
@@ -584,6 +584,25 @@ else:
                 with st.expander(f"더 보기 ({len(pool) - 8}개)"):
                     st.write(" · ".join(f"{r['brand']} {r['menu_name']} ({r['caffeine']:g}mg)" for r in pool[8:]))
     st.caption("컴포즈커피는 공식 카페인 정보가 없어 빠져 있어요. 하루 카페인은 성인 400mg 이하가 권고량이에요.")
+
+# ---------- 💪 운동 많이 한 날: 빽다방 프로틴쉐이크 ----------
+PROTEIN = [("프로틴쉐이크 초코", 41), ("프로틴쉐이크 바나나", 38)]   # 1회 제공량당 단백질(g), 빽다방 발표
+if (health.get("steps") or 0) >= 10000:
+    st.markdown("### 💪 운동 많이 한 날엔 단백질 한 잔")
+    st.caption(f"오늘 {health['steps']:,}보나 움직였어요! 근육 회복엔 단백질이 도움이 돼요. "
+               "빽다방 프로틴쉐이크는 두유와 단백질 파우더를 갈아 만든 음료로, 한 잔에 삶은 달걀 5개 이상의 단백질이 들어 있어요.")
+    menus_all = load_menus()
+    pc = st.columns(len(PROTEIN))
+    for col, (nm, g) in zip(pc, PROTEIN):
+        with col:
+            found = [r for r in menus_all if r["brand"] == "빽다방" and nm.replace(" ", "") in r["menu_name"].replace(" ", "")]
+            if found:
+                menu_card(st, found[0], extra=f"단백질 약 {g}g")
+            else:
+                st.markdown(f"<div class='cp-card' style='padding:16px;border-radius:20px'><span style='color:#4B6FB3;font-weight:800'>빽다방</span>"
+                            f"<br><b style='font-size:18px'>🥤 {nm}</b><br>단백질 약 <b>{g}g</b></div>",
+                            unsafe_allow_html=True)
+    st.caption("※ 시즌 한정 메뉴라 매장·시기에 따라 없을 수 있어요. 단백질 양은 빽다방 발표 기준이에요.")
 
 if not health["timeline"].empty:
     st.subheader("📊 심박수 추이")
