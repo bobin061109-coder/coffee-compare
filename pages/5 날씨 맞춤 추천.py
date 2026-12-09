@@ -65,15 +65,33 @@ def icon_for(code, is_day=1):
     return "☀️" if is_day else "🌙"
 
 
+def desc_for(code, is_day=1):
+    if code in SNOW_CODES:
+        return "눈"
+    if code >= 95:
+        return "뇌우"
+    if code >= 51:
+        return "비"
+    if code >= 45:
+        return "안개"
+    if code == 3:
+        return "흐림"
+    if code == 2:
+        return "구름 조금"
+    return "맑음" if is_day else "맑은 밤"
+
+
 saved = st.query_params.get("city", "서울")
 try:
     pre = weather(*CITIES.get(saved, CITIES["서울"]))
     c0 = pre["current"]
     scene = ("snow" if c0["weather_code"] in SNOW_CODES else "rain" if c0["weather_code"] >= 51 or c0["precipitation"] > 0
              else "night" if not c0["is_day"] else "sun" if c0["weather_code"] <= 1 else "beans")
+    head_txt = (f"지금 {saved} {icon_for(c0['weather_code'], c0['is_day'])} {desc_for(c0['weather_code'], c0['is_day'])} · "
+                f"{c0['temperature_2m']:.0f}°C — 이 날씨에 맞는 음료를 골라요")
 except Exception:
-    scene = "beans"
-theme.page("🌤️", "날씨 맞춤 추천", "기온만이 아니라 습도 · 비·눈 · 바람 · 자외선 · 미세먼지까지 읽고 골라요", scene=scene)
+    scene, head_txt = "beans", "기온만이 아니라 습도 · 비·눈 · 바람 · 자외선 · 미세먼지까지 읽고 골라요"
+theme.page("🌤️", "날씨 맞춤 추천", head_txt, scene=scene)
 
 city = st.selectbox("지역", list(CITIES), index=list(CITIES).index(saved) if saved in CITIES else 0)
 if city != saved:
@@ -242,7 +260,7 @@ def rank(menus, hot, w, seed):
 # ---------- 화면 ----------
 ICON = icon_for(code, now.get("is_day", 1))
 c1, c2, c3, c4 = st.columns(4)
-c1.metric(f"{ICON} {city} 지금", f"{temp:.0f}°C", f"체감 {feel:.0f}°C", delta_color="off")
+c1.metric(f"{ICON} {city} 지금 · {desc_for(code, now.get('is_day', 1))}", f"{temp:.0f}°C", f"체감 {feel:.0f}°C", delta_color="off")
 c2.metric("💧 습도", f"{hum}%", f"불쾌지수 {DI:.0f}", delta_color="off")
 c3.metric("🌬️ 바람 · ☀️ 자외선", f"{wind:.0f}m/s · {uv:.0f}", delta_color="off")
 c4.metric("😷 초미세먼지", f"{pm25:.0f}㎍/㎥" if pm25 is not None else "—", f"일교차 {dmax - dmin:.0f}°C", delta_color="off")

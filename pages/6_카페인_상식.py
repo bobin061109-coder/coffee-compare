@@ -100,13 +100,17 @@ body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR"
 .ox button:active{transform:translateY(4px)}
 .o{background:linear-gradient(135deg,#4fb37a,#2f8a5a);box-shadow:0 6px 0 #1f6646}.x{background:linear-gradient(135deg,#e2762f,#b9531c);box-shadow:0 6px 0 #803410}
 .back{transform:rotateY(180deg);background:#fffaf0;color:#3E2723;box-shadow:0 26px 50px -24px #3e2723aa;border:1px solid #f1e4cf}
-.back.good{animation:flashG 1.6s ease both}.back.bad{animation:flashR 1.6s ease both}
-@keyframes flashG{0%,45%{background:#3fa86f;border-color:#3fa86f}100%{background:#fffaf0}}
-@keyframes flashR{0%,45%{background:#e0533d;border-color:#e0533d}100%{background:#fffaf0}}
-.back>*{opacity:0}.back.good>*,.back.bad>*{animation:show .5s ease 1.1s both}
+.back.good{animation:flashG 2s ease both}.back.bad{animation:flashR 2s ease both}
+@keyframes flashG{0%,58%{background:#3fa86f;border-color:#3fa86f}100%{background:#fffaf0}}
+@keyframes flashR{0%,58%{background:#e0533d;border-color:#e0533d}100%{background:#fffaf0}}
+.back>*{opacity:0}.back.good>*,.back.bad>*{animation:show .5s ease 1.5s both}
+.back .flash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;color:#fff;
+ letter-spacing:-2px;pointer-events:none;opacity:0}
+.back.good .flash,.back.bad .flash{animation:flashTxt 2s ease both}
+@keyframes flashTxt{0%,12%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.1)}32%,58%{opacity:1;transform:scale(1)}72%,100%{opacity:0;transform:scale(1)}}
 @keyframes show{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .verdict{font-size:22px;font-weight:900;align-self:flex-start}.verdict.ok{color:#2f8a5a}.verdict.no{color:#d0452f}
-.ans{margin-top:4px;font-size:15px;font-weight:800;color:#8a6a55}.ans b{font-size:20px}.ans .O{color:#2f8a5a}.ans .X{color:#d0452f}
+.ans{margin-top:4px;font-size:15px;font-weight:800;color:#8a6a55}.ans b{font-size:20px}.ans .ok{color:#2f8a5a}.ans .no{color:#d0452f}
 .short{margin-top:14px;font-size:18px;font-weight:800;line-height:1.5}
 .more{margin-top:14px;border:0;background:#f3e6d4;color:#6F4E37;font-weight:800;border-radius:14px;padding:10px 14px;text-align:left;cursor:pointer;font-size:14px}
 .detail{max-height:0;overflow:hidden;transition:max-height .45s ease;font-size:14.5px;line-height:1.65;color:#5a4636}
@@ -146,7 +150,7 @@ function render(){dots();stage.innerHTML='';
  const idx=queue[pos],c=C[idx],again=retry.has(idx),d=document.createElement('div');d.className='card in';
  d.innerHTML=`<div class="side front"><div class="num">${again?'다시 보는 카드':'Q'+(idx+1)}</div><div class="emo">${c[0]}</div><div class="q">${c[1]}</div>
    <div class="ox"><button class="o">O</button><button class="x">X</button></div></div>
-  <div class="side back"><div class="verdict"></div><div class="ans">정답 <b class="${c[2]?'O':'X'}">${c[2]?'O':'X'}</b></div><div class="short">${c[3]}</div>
+  <div class="side back"><div class="flash"></div><div class="verdict"></div><div class="ans">정답 <b>${c[2]?'O':'X'}</b></div><div class="short">${c[3]}</div>
    <button class="more">자세히 보기 ▾</button><div class="detail">${c[4]}</div><div class="src">출처: ${c[5]}</div>
    <button class="next">다음 카드 →</button></div>`;
  stage.appendChild(d);let answered=false;
@@ -154,6 +158,8 @@ function render(){dots();stage.innerHTML='';
    if(first[idx]===undefined){first[idx]=ok;if(ok)score++}
    if(!ok&&!retry.has(idx)){retry.add(idx);queue.push(idx)}      // 틀리면 맨 뒤에 다시 넣기
    const vd=d.querySelector('.verdict');vd.textContent=ok?'정답!':'오답!';vd.className='verdict '+(ok?'ok':'no');
+   d.querySelector('.ans b').className=ok?'ok':'no';
+   d.querySelector('.flash').textContent=ok?'정답!':'오답!';
    d.querySelector('.back').classList.add(ok?'good':'bad');
    d.classList.remove('in');d.classList.add('flip');
    if(pos===queue.length-1)d.querySelector('.next').textContent='결과 보기 🎉';dots()};
