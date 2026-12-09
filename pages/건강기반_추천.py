@@ -606,6 +606,9 @@ if (health.get("steps") or 0) >= 10000:
 
 if not health["timeline"].empty:
     st.subheader("📊 심박수 추이")
-    st.line_chart(health["timeline"].set_index("시간"))
+    import altair as alt
+    st.altair_chart(alt.Chart(health["timeline"]).mark_line(color="#e0533d", point=True).encode(
+        x=alt.X("시간:N", title="시간", sort=None, axis=alt.Axis(labelAngle=-45)), y=alt.Y(field="심박수 (bpm)", type="quantitative", title="심박수 (bpm)", scale=alt.Scale(zero=False)),
+        tooltip=["시간", alt.Tooltip(field="심박수 (bpm)", type="quantitative")]).properties(height=260), use_container_width=True)
 
 st.caption("※ 참고용 추천이에요. 의학적 판단이 아니며, 몸에 이상이 느껴지면 전문가와 상담하세요.")

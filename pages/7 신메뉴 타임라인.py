@@ -50,7 +50,15 @@ if not items:
 df = pd.DataFrame([{"월": g["date"].strftime("%Y-%m"), "브랜드": g["row"]["brand"]} for g in items])
 count = df.groupby(["월", "브랜드"]).size().unstack(fill_value=0).sort_index()
 st.subheader("📊 월별 신메뉴 수")
-st.bar_chart(count, color=["#A14314", "#5B7FB5"] if list(count.columns) == ["메가MGC커피", "빽다방"] else None)
+try:
+    import altair as alt  # 고정 그래프 (막대를 누르면 개수 표시)
+    _c = df.groupby(["월", "브랜드"]).size().reset_index(name="신메뉴 수")
+    st.altair_chart(alt.Chart(_c).mark_bar(cornerRadius=4).encode(
+        x=alt.X("월:N", title="월"), y=alt.Y("신메뉴 수:Q", title="신메뉴 수 (개)"), xOffset="브랜드:N",
+        color=alt.Color("브랜드:N", scale=alt.Scale(domain=["메가MGC커피", "빽다방", "컴포즈커피"], range=["#A14314", "#5B7FB5", "#c8961e"])),
+        tooltip=["월", "브랜드", "신메뉴 수"]).properties(height=280), use_container_width=True)
+except Exception:  # 그래프 라이브러리 문제 시 기본 그래프
+    st.bar_chart(count)
 this_month = df[df["월"] == today.strftime("%Y-%m")]["브랜드"].value_counts()
 if not this_month.empty:
     st.caption("이번 달: " + " · ".join(f"{b} {n}개" for b, n in this_month.items()))

@@ -180,7 +180,12 @@ with right:
     with st.container(border=True):
         st.markdown("#### 🧠 AI가 보는 내 취향")
         prof = pd.DataFrame({"맛": DIMS, "좋아하는 정도": [round(x, 2) for x in w]}).set_index("맛")
-        st.bar_chart(prof, horizontal=True, height=230, color="#c8742f")
+        import altair as alt
+        _p = prof.reset_index()
+        st.altair_chart(alt.Chart(_p).mark_bar(cornerRadius=6).encode(
+            y=alt.Y("맛:N", sort=DIMS, title=None), x=alt.X("좋아하는 정도:Q", title="좋아하는 정도 (-2 싫어요 ~ 2 최고)", scale=alt.Scale(domain=[-2, 2])),
+            color=alt.condition("datum['좋아하는 정도'] >= 0", alt.value("#c8742f"), alt.value("#9aa7b4")),
+            tooltip=["맛", "좋아하는 정도"]).properties(height=230), use_container_width=True)
         top = [DIMS[i] for i in sorted(range(6), key=lambda i: -w[i]) if w[i] > 0.4][:2]
         bad = [DIMS[i] for i in range(6) if w[i] < -0.4]
         if top or bad:

@@ -164,7 +164,17 @@ if total > DAILY_LIMIT:
     st.error(f"오늘 카페인이 하루 권고량({DAILY_LIMIT}mg)을 넘었어요. 남은 하루는 디카페인이나 차를 추천해요.")
 
 st.markdown("##### 📉 시간에 따라 몸속 카페인이 줄어드는 모습")
-st.line_chart(curve.set_index("시각"), x_label="시각 (지금 → 잘 시간 이후)", y_label="몸속에 남은 카페인 (mg)")
+try:
+    import altair as alt  # 확대·이동 없이 고정된 그래프 (눌렀을 때 정보는 보여줌)
+    _line = alt.Chart(curve).mark_line(color="#8a5a3c", strokeWidth=3, point=alt.OverlayMarkDef(size=28, color="#8a5a3c")).encode(
+        x=alt.X("시각:T", title="시각 (지금 → 잘 시간 이후)", axis=alt.Axis(format="%H:%M")),
+        y=alt.Y(field="몸속 카페인 (mg)", type="quantitative", title="몸속에 남은 카페인 (mg)"),
+        tooltip=[alt.Tooltip("시각:T", format="%H:%M", title="시각"), alt.Tooltip(field="몸속 카페인 (mg)", type="quantitative", title="남은 카페인(mg)")])
+    _ok = alt.Chart(pd.DataFrame({"y": [SLEEP_OK_MG]})).mark_rule(color="#3fa86f", strokeDash=[6, 4]).encode(y="y:Q")
+    st.altair_chart((_line + _ok).properties(height=300), use_container_width=True)
+except Exception:  # 그래프 라이브러리 문제 시 기본 그래프
+    st.line_chart(curve.set_index("시각"))
+st.caption(f"초록 점선 = 잠들기 편한 기준({SLEEP_OK_MG:g}mg) · 점을 누르면 그 시각의 카페인 양이 보여요")
 st.caption(f"계산 기준: 내 반감기 {HALF_LIFE_H:g}시간, 몸속 {SLEEP_OK_MG:g}mg 아래면 잠들기 편하다고 봤어요. "
            "참고용이에요. 의학적 판단이 아니에요.")
 
@@ -198,8 +208,12 @@ if allrows:
     hist = pd.DataFrame(allrows, columns=["날짜", "잘 때 남은 카페인 (mg)", "잠"])
     hist["잠 점수"] = hist["잠"].map({1: "😫 못 잠", 2: "😐 보통", 3: "😴 잘 잠"})
     st.markdown("##### 📈 내 기록: 잘 때 남은 카페인 vs 잠")
-    st.scatter_chart(hist, x="잘 때 남은 카페인 (mg)", y="잠", color="잠 점수", height=260,
-                     x_label="잘 때 몸속에 남은 카페인 (mg)", y_label="잠 점수 (1 못 잠 · 2 보통 · 3 잘 잠)")
+    import altair as alt
+    st.altair_chart(alt.Chart(hist).mark_circle(size=140).encode(
+        x=alt.X(field="잘 때 남은 카페인 (mg)", type="quantitative", title="잘 때 몸속에 남은 카페인 (mg)"),
+        y=alt.Y("잠:Q", title="잠 점수 (1 못 잠 · 2 보통 · 3 잘 잠)", scale=alt.Scale(domain=[0.5, 3.5]), axis=alt.Axis(values=[1, 2, 3])),
+        color=alt.Color("잠 점수:N", title="잠", scale=alt.Scale(domain=["😫 못 잠", "😐 보통", "😴 잘 잠"], range=["#e0533d", "#e7b24a", "#3fa86f"])),
+        tooltip=["날짜", alt.Tooltip(field="잘 때 남은 카페인 (mg)", type="quantitative"), "잠 점수"]).properties(height=260), use_container_width=True)
     if learned is not None:
         st.success(f"🧠 내 기록을 보면 **잘 때 카페인이 {learned:g}mg 아래일 때** 잘 자는 편이에요. 위 계산에 이미 반영했어요.")
     else:
