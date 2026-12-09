@@ -90,8 +90,8 @@ body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR"
 .card.in{animation:in .55s cubic-bezier(.2,1.2,.4,1) both}
 @keyframes in{from{transform:translateX(110%) rotate(10deg);opacity:0}}
 .side{position:absolute;inset:0;border-radius:30px;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:26px 24px;display:flex;flex-direction:column;overflow:hidden}
-.front{background:radial-gradient(400px 240px at 85% 0%,#8a5232,transparent 60%),linear-gradient(150deg,#4a2a17,#2a160b);color:#fff8ef;box-shadow:0 26px 50px -24px #2a160bdd}
-.front .num{font-size:13px;font-weight:800;opacity:.6}
+.front{background:#fffaf0;color:#3E2723;border:1px solid #f1e4cf;box-shadow:0 26px 50px -24px #3e2723aa}
+.front .num{font-size:13px;font-weight:800;color:#a08673}
 .front .emo{font-size:64px;margin:14px 0 6px;animation:bob 3s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
 .front .q{font-size:clamp(21px,5.2vw,26px);font-weight:900;line-height:1.38;letter-spacing:-.5px;flex:1}
@@ -99,28 +99,32 @@ body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR"
 .ox button{flex:1;font-size:40px;font-weight:900;padding:12px 0;border-radius:22px;border:0;cursor:pointer;color:#fff;transition:transform .12s}
 .ox button:active{transform:translateY(4px)}
 .o{background:linear-gradient(135deg,#4fb37a,#2f8a5a);box-shadow:0 6px 0 #1f6646}.x{background:linear-gradient(135deg,#e2762f,#b9531c);box-shadow:0 6px 0 #803410}
-.back{transform:rotateY(180deg);background:#fffaf3;color:#3E2723;box-shadow:0 26px 50px -24px #3e2723aa;border:1px solid #fff}
-.verdict{font-size:30px;font-weight:900}.verdict.ok{color:#2f8a5a}.verdict.no{color:#c4581d}
-.ans{margin-top:4px;font-size:14px;font-weight:800;color:#8a6a55}
+.back{transform:rotateY(180deg);background:#fffaf0;color:#3E2723;box-shadow:0 26px 50px -24px #3e2723aa;border:1px solid #f1e4cf}
+.back.good{animation:flashG 1.6s ease both}.back.bad{animation:flashR 1.6s ease both}
+@keyframes flashG{0%,45%{background:#3fa86f;border-color:#3fa86f}100%{background:#fffaf0}}
+@keyframes flashR{0%,45%{background:#e0533d;border-color:#e0533d}100%{background:#fffaf0}}
+.back>*{opacity:0}.back.good>*,.back.bad>*{animation:show .5s ease 1.1s both}
+@keyframes show{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.verdict{font-size:22px;font-weight:900;align-self:flex-start}.verdict.ok{color:#2f8a5a}.verdict.no{color:#d0452f}
+.ans{margin-top:4px;font-size:15px;font-weight:800;color:#8a6a55}.ans b{font-size:20px}.ans .O{color:#2f8a5a}.ans .X{color:#d0452f}
 .short{margin-top:14px;font-size:18px;font-weight:800;line-height:1.5}
 .more{margin-top:14px;border:0;background:#f3e6d4;color:#6F4E37;font-weight:800;border-radius:14px;padding:10px 14px;text-align:left;cursor:pointer;font-size:14px}
 .detail{max-height:0;overflow:hidden;transition:max-height .45s ease;font-size:14.5px;line-height:1.65;color:#5a4636}
 .detail.open{max-height:260px;overflow:auto;margin-top:10px}
 .src{margin-top:auto;padding-top:10px;font-size:11.5px;color:#a08673}
 .next{margin-top:12px;border:0;border-radius:999px;padding:14px;font-size:16px;font-weight:900;background:linear-gradient(135deg,#8a5a3c,#6F4E37);color:#fff8ef;cursor:pointer;box-shadow:0 5px 0 #3a2618}
-.end{position:absolute;inset:0;border-radius:30px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:26px;
- background:radial-gradient(400px 260px at 50% 0%,#8a5232,transparent 60%),linear-gradient(150deg,#4a2a17,#2a160b);color:#fff8ef;animation:in .55s both}
+.end{position:absolute;inset:0;border-radius:30px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:26px;
+ background:#fffaf0;border:1px solid #f1e4cf;color:#3E2723;box-shadow:0 26px 50px -24px #3e2723aa;animation:in .55s both}
 .end .big{font-size:64px;font-weight:900;background:linear-gradient(90deg,#fff8ef,#ffd59a,#ff9f68);-webkit-background-clip:text;background-clip:text;color:transparent}
-.end button{border:0;border-radius:999px;padding:14px 30px;font-size:16px;font-weight:900;background:linear-gradient(135deg,#ffd59a,#ff9f68);color:#2a160b;cursor:pointer}
-.ghost{position:absolute;inset:0;border-radius:30px;background:linear-gradient(150deg,#6b3d22,#3a2112);box-shadow:0 20px 40px -24px #2a160b}
+.end button{border:0;border-radius:999px;padding:14px 30px;font-size:16px;font-weight:900;background:linear-gradient(135deg,#8a5a3c,#6F4E37);color:#fff8ef;cursor:pointer}
+.ghost{position:absolute;inset:0;border-radius:30px;background:#f3e8d6;border:1px solid #eadbc3;box-shadow:0 20px 40px -24px #3e2723}
 .pbar{width:160px;height:8px;border-radius:8px;background:#e6d5bf;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd59a,#e2762f);transition:width .4s}
-.verdict.no{font-size:22px}
 .end button+button{margin-top:-2px}
 .hint{text-align:center;font-size:12px;color:#8a6a55;margin-top:10px}
 </style></head><body><div class="wrap">
-<div class="top"><span id="cnt"></span><div class="dots" id="dots"></div><span id="sc">⭐ 0</span></div>
+<div class="top"><span id="cnt"></span><div class="dots" id="dots"></div></div>
 <div class="stage" id="stage"></div>
-<div class="hint">O·X를 고르면 카드가 뒤집혀요 · 왼쪽으로 밀어서 넘기기 · 틀린 카드는 뒤에서 다시 나와요</div>
+<div class="hint">O·X를 고르면 카드가 뒤집혀요 · 왼쪽으로 밀어서 넘기기 · 헷갈린 카드는 뒤에서 한 번 더 나와요</div>
 </div>
 <script>
 // 단어장 앱처럼: 카드 더미에서 한 장씩 → O/X → 뒤집어서 정답·설명 → 넘기기. 틀린 카드는 뒤로 다시 섞여 나와요.
@@ -129,33 +133,33 @@ function reset(list){queue=list||C.map((_,k)=>k);pos=0;if(!list){first={};score=
 function dots(){const done=Object.keys(first).length;
  document.getElementById('dots').innerHTML=`<div class="pbar"><i style="width:${done/C.length*100}%"></i></div>`;
  const left=queue.length-pos;document.getElementById('cnt').textContent=left>0?`남은 카드 ${left}장`:'완료';
- document.getElementById('sc').textContent=`⭕ ${score} / ${C.length}`}
+ }
 function render(){dots();stage.innerHTML='';
  if(pos>=queue.length){const wrong=C.map((_,k)=>k).filter(k=>first[k]===false);const e=document.createElement('div');e.className='end';e.style.display='flex';
-  const g=score===C.length?'음료 상식 만렙 👑':score>=C.length*.7?'꽤 잘 알고 있어요 ☕':'틀린 카드만 한 번 더! 📚';
-  e.innerHTML=`<div style="font-size:15px;opacity:.8">처음에 맞힌 카드</div><div class="big">${score} / ${C.length}</div><div style="font-size:19px;font-weight:800">${g}</div>
-   ${wrong.length?`<button id="rw">❌ 틀린 카드 ${wrong.length}장 다시 보기</button>`:''}<button id="re" style="background:#fff3e2">처음부터 다시</button>`;
+  e.innerHTML=`<div style="font-size:24px;font-weight:900">카드를 다 봤어요</div><div style="font-size:15px;color:#8a6a55">음료 마실 때 참고해 보세요</div>
+   ${wrong.length?`<button id="rw">헷갈렸던 카드 ${wrong.length}장 다시 보기</button>`:''}<button id="re" style="background:#f3e6d4;color:#6F4E37">처음부터 다시</button>`;
   stage.appendChild(e);document.getElementById('re').onclick=()=>reset();
   if(wrong.length)document.getElementById('rw').onclick=()=>reset(wrong);return}
  // 뒤에 쌓인 카드 더미
  const behind=Math.min(2,queue.length-pos-1);
  for(let k=behind;k>=1;k--){const g=document.createElement('div');g.className='ghost';g.style.transform=`translateY(${k*22}px) scale(${1-k*.05})`;g.style.opacity=1-k*.3;stage.appendChild(g)}
  const idx=queue[pos],c=C[idx],again=retry.has(idx),d=document.createElement('div');d.className='card in';
- d.innerHTML=`<div class="side front"><div class="num">${again?'🔁 다시 보는 카드':'Q'+(idx+1)}</div><div class="emo">${c[0]}</div><div class="q">${c[1]}</div>
+ d.innerHTML=`<div class="side front"><div class="num">${again?'다시 보는 카드':'Q'+(idx+1)}</div><div class="emo">${c[0]}</div><div class="q">${c[1]}</div>
    <div class="ox"><button class="o">O</button><button class="x">X</button></div></div>
-  <div class="side back"><div class="verdict"></div><div class="ans">정답은 ${c[2]?'⭕ O':'❌ X'}</div><div class="short">${c[3]}</div>
-   <button class="more">📖 자세히 보기</button><div class="detail">${c[4]}</div><div class="src">출처: ${c[5]}</div>
+  <div class="side back"><div class="verdict"></div><div class="ans">정답 <b class="${c[2]?'O':'X'}">${c[2]?'O':'X'}</b></div><div class="short">${c[3]}</div>
+   <button class="more">자세히 보기 ▾</button><div class="detail">${c[4]}</div><div class="src">출처: ${c[5]}</div>
    <button class="next">다음 카드 →</button></div>`;
  stage.appendChild(d);let answered=false;
  const pick=v=>{if(answered)return;answered=true;const ok=v===c[2];
    if(first[idx]===undefined){first[idx]=ok;if(ok)score++}
    if(!ok&&!retry.has(idx)){retry.add(idx);queue.push(idx)}      // 틀리면 맨 뒤에 다시 넣기
-   const vd=d.querySelector('.verdict');vd.textContent=ok?'⭕ 정답!':'❌ 아쉬워요 · 뒤에서 한 번 더 나와요';vd.className='verdict '+(ok?'ok':'no');
+   const vd=d.querySelector('.verdict');vd.textContent=ok?'정답!':'오답!';vd.className='verdict '+(ok?'ok':'no');
+   d.querySelector('.back').classList.add(ok?'good':'bad');
    d.classList.remove('in');d.classList.add('flip');
    if(pos===queue.length-1)d.querySelector('.next').textContent='결과 보기 🎉';dots()};
  d.querySelector('.o').onclick=()=>pick(true);d.querySelector('.x').onclick=()=>pick(false);
  const more=d.querySelector('.more'),det=d.querySelector('.detail');
- more.onclick=()=>{det.classList.toggle('open');more.textContent=det.classList.contains('open')?'📖 접기':'📖 자세히 보기'};
+ more.onclick=()=>{det.classList.toggle('open');more.textContent=det.classList.contains('open')?'접기 ▴':'자세히 보기 ▾'};
  const next=()=>{if(!answered)return;d.classList.add('out');setTimeout(()=>{pos++;render()},380)};
  d.querySelector('.next').onclick=next;
  let sx=null;d.addEventListener('pointerdown',e=>sx=e.clientX);d.addEventListener('pointerup',e=>{if(sx!==null&&sx-e.clientX>60)next();sx=null});
