@@ -163,7 +163,8 @@ else:
 if total > DAILY_LIMIT:
     st.error(f"오늘 카페인이 하루 권고량({DAILY_LIMIT}mg)을 넘었어요. 남은 하루는 디카페인이나 차를 추천해요.")
 
-st.line_chart(curve.set_index("시각"))
+st.markdown("##### 📉 시간에 따라 몸속 카페인이 줄어드는 모습")
+st.line_chart(curve.set_index("시각"), x_label="시각 (지금 → 잘 시간 이후)", y_label="몸속에 남은 카페인 (mg)")
 st.caption(f"계산 기준: 내 반감기 {HALF_LIFE_H:g}시간, 몸속 {SLEEP_OK_MG:g}mg 아래면 잠들기 편하다고 봤어요. "
            "참고용이에요. 의학적 판단이 아니에요.")
 
@@ -197,7 +198,8 @@ if allrows:
     hist = pd.DataFrame(allrows, columns=["날짜", "잘 때 남은 카페인 (mg)", "잠"])
     hist["잠 점수"] = hist["잠"].map({1: "😫 못 잠", 2: "😐 보통", 3: "😴 잘 잠"})
     st.markdown("##### 📈 내 기록: 잘 때 남은 카페인 vs 잠")
-    st.scatter_chart(hist, x="잘 때 남은 카페인 (mg)", y="잠", color="잠 점수", height=260)
+    st.scatter_chart(hist, x="잘 때 남은 카페인 (mg)", y="잠", color="잠 점수", height=260,
+                     x_label="잘 때 몸속에 남은 카페인 (mg)", y_label="잠 점수 (1 못 잠 · 2 보통 · 3 잘 잠)")
     if learned is not None:
         st.success(f"🧠 내 기록을 보면 **잘 때 카페인이 {learned:g}mg 아래일 때** 잘 자는 편이에요. 위 계산에 이미 반영했어요.")
     else:

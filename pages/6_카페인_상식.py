@@ -73,6 +73,66 @@ CARDS = [
      "카카오에도 카페인이 있어서, 초코 음료에도 조금 들어 있어요.",
      "카카오에는 카페인과 비슷한 성분(테오브로민)과 카페인이 함께 들어 있어요. 양은 커피보다 훨씬 적지만, "
      "초코칩·모카처럼 커피와 초코가 섞인 메뉴는 생각보다 카페인이 높을 수 있어요.", "일반 상식"),
+    ("⚡", "에너지음료 한 캔에는 카페인이 거의 없다.", False,
+     "보통 한 캔에 60~160mg 정도 들어 있어요. 커피랑 같이 마시면 금방 넘쳐요.",
+     "에너지음료는 카페인에 당까지 많은 경우가 많아요. 시험 기간에 커피+에너지음료를 같이 마시면 하루 권고량을 쉽게 넘으니 라벨의 ‘카페인 함량’을 꼭 확인하세요.",
+     "제품 표시 정보 · 식약처"),
+    ("🧃", "과일주스 100%는 설탕을 안 넣었으니 당 걱정이 없다.", False,
+     "과일 자체의 당(과당)이 많아서 한 잔에 꽤 많은 당이 들어 있어요.",
+     "착즙 주스는 섬유질이 빠지고 당만 농축되기 쉬워요. 과일은 통째로 먹는 게 더 좋고, 주스는 작은 컵으로 마시는 걸 추천해요.",
+     "세계보건기구(WHO) · 일반 상식"),
+    ("🥤", "제로 음료는 당이 없지만 단맛은 난다.", True,
+     "맞아요! 설탕 대신 단맛을 내는 감미료를 써요.",
+     "제로 음료는 아스파탐·수크랄로스 같은 감미료로 단맛을 내서 당과 열량이 거의 없어요. "
+     "다만 단맛에 익숙해지면 다른 단 음식도 더 찾게 될 수 있으니 물과 번갈아 마시는 게 좋아요.", "일반 상식"),
+    ("🍯", "시럽을 빼거나 반만 넣어도 맛은 크게 안 변하고 당은 확 줄일 수 있다.", True,
+     "맞아요! 라떼 당의 큰 부분이 시럽이라, 빼기만 해도 효과가 커요.",
+     "바닐라·카라멜·헤이즐넛 라떼의 단맛은 대부분 시럽에서 와요. 주문할 때 ‘시럽 반만’, ‘덜 달게’를 말하면 맛은 유지하면서 당을 크게 줄일 수 있어요.",
+     "일반 상식"),
+    ("🧋", "버블티의 타피오카 펄은 열량이 거의 없다.", False,
+     "펄은 전분 덩어리라 열량이 꽤 높아요. 거의 밥 한 공기 느낌!",
+     "타피오카 펄은 전분과 설탕 시럽으로 만들어서 펄만으로도 열량이 높아요. 밀크티 자체의 당까지 더해지면 간식보다 열량이 큰 한 잔이 될 수 있어요.",
+     "일반 상식"),
+    ("🥛", "우유 대신 오트(귀리) 우유를 고르면 유당 걱정이 줄어든다.", True,
+     "맞아요! 오트 우유에는 유당이 없어요.",
+     "우유를 마시면 배가 불편한 사람(유당불내증)은 오트·두유·아몬드 우유로 바꾸면 편할 수 있어요. 다만 단맛을 더한 제품도 있으니 ‘무가당’인지 확인해 보세요.",
+     "일반 상식"),
+    ("🌙", "디카페인도 밤에 여러 잔 마시면 카페인이 조금씩 쌓인다.", True,
+     "맞아요! 한 잔은 적어도 여러 잔이면 더해져요.",
+     "디카페인 한 잔은 몇 mg 수준이라 보통은 괜찮지만, 저녁에 여러 잔을 마시거나 초코·홍차가 들어간 디카페인 메뉴를 고르면 생각보다 쌓일 수 있어요.",
+     "공식 메뉴 데이터"),
+    ("😪", "카페인을 마시면 피로가 실제로 없어진다.", False,
+     "피곤하다는 신호를 잠깐 가리는 거라, 피로는 그대로 남아 있어요.",
+     "카페인은 졸음 신호(아데노신)가 뇌에 전달되는 걸 잠깐 막아요. 그래서 효과가 끝나면 쌓여 있던 피로가 한꺼번에 몰려올 수 있어요. 진짜 회복은 잠이에요.",
+     "일반 상식"),
+    ("🍽️", "빈속에 커피를 마시면 속이 쓰릴 수 있다.", True,
+     "맞아요! 위가 예민한 사람은 빈속 커피가 부담될 수 있어요.",
+     "커피는 위산 분비를 늘릴 수 있어서 위가 예민하면 빈속에 마실 때 속쓰림을 느끼기도 해요. 아침엔 빵이나 과일을 조금 먹고 마시면 편해요.",
+     "일반 상식"),
+    ("📏", "커피를 마시면 키가 안 큰다.", False,
+     "키를 막는다는 근거는 없어요. 다만 청소년은 카페인 기준을 지키는 게 좋아요.",
+     "커피가 키 성장을 막는다는 건 오래된 속설이에요. 하지만 카페인 때문에 잠을 못 자면 성장에 중요한 수면이 줄어들 수 있으니, 청소년은 체중 1kg당 2.5mg 기준을 지키세요.",
+     "일반 상식 · 식약처"),
+    ("☕", "에스프레소 한 샷은 같은 샷으로 만든 아메리카노보다 카페인이 많다.", False,
+     "아메리카노는 에스프레소에 물만 더한 거라 카페인은 같아요.",
+     "에스프레소가 진하게 느껴지는 건 양이 적어서예요. 같은 샷 수라면 아메리카노·라떼·에스프레소의 카페인은 거의 같아요. 샷 추가를 하면 그만큼 늘어나요.",
+     "일반 상식"),
+    ("🍫", "핫초코는 카페인 걱정은 적지만 당은 많은 경우가 많다.", True,
+     "맞아요! 카페인은 조금이지만 단맛이 강한 음료예요.",
+     "핫초코는 카카오 덕분에 카페인이 아주 조금 있고, 대신 초코 파우더·시럽 때문에 당이 많은 편이에요. 밤에 따뜻한 음료가 당기면 ‘덜 달게’로 주문해 보세요.",
+     "일반 상식"),
+    ("🏃", "운동한 날 단백질 음료를 마시면 근육 회복에 도움이 된다.", True,
+     "맞아요! 운동 후 단백질은 근육 회복을 도와요.",
+     "운동 후 단백질을 챙기면 근육이 회복되는 데 도움이 돼요. 우리 앱 ‘건강기반 추천’에서도 많이 걸은 날엔 빽다방 프로틴쉐이크를 보여줘요.",
+     "일반 상식"),
+    ("🧊", "아이스 음료를 마시면 몸에서 수분이 더 빨리 빠진다.", False,
+     "온도와 수분 보충은 상관없어요. 시원하면 오히려 더 잘 마시게 돼요.",
+     "차가운 음료든 따뜻한 음료든 수분은 똑같이 채워져요. 더운 날엔 시원한 물이 더 잘 넘어가서 수분 보충에 도움이 되기도 해요.",
+     "일반 상식"),
+    ("💧", "카페인 음료를 마실 땐 물도 같이 마시는 게 좋다.", True,
+     "맞아요! 물 한 잔을 같이 마시면 속도 편하고 수분도 챙겨요.",
+     "커피를 여러 잔 마시는 날엔 물을 따로 챙기면 두근거림이나 속쓰림을 줄이는 데 도움이 되고, 하루 수분도 채울 수 있어요.",
+     "일반 상식"),
 ]
 
 HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -83,7 +143,7 @@ body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR"
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:#3E2723;font-weight:800;font-size:14px}
 .dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;background:#e6d5bf;transition:.3s}
 .dots i.ok{background:#3fa86f}.dots i.no{background:#e2762f}.dots i.cur{transform:scale(1.5);background:#6F4E37}
-.stage{position:relative;height:450px;margin-bottom:46px;perspective:1200px}
+.stage{position:relative;height:520px;margin-bottom:46px;perspective:1200px}
 .card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .45s}
 .card.flip{transform:rotateY(180deg)}
 .card.out{transform:translateX(-120%) rotate(-12deg);opacity:0}
@@ -110,11 +170,12 @@ body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR"
 @keyframes flashTxt{0%,12%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.1)}32%,58%{opacity:1;transform:scale(1)}72%,100%{opacity:0;transform:scale(1)}}
 @keyframes show{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .verdict{font-size:22px;font-weight:900;align-self:flex-start}.verdict.ok{color:#13a84d}.verdict.no{color:#f0302a}
-.ans{margin-top:4px;font-size:15px;font-weight:800;color:#8a6a55}.ans b{font-size:20px}
-.short{margin-top:14px;font-size:18px;font-weight:800;line-height:1.5}
+.bq{margin-top:8px;font-size:15px;font-weight:700;color:#5a4636;line-height:1.45;padding:10px 12px;background:#f6ecdc;border-radius:12px}
+.ans{margin-top:8px;font-size:15px;font-weight:800;color:#8a6a55}.ans b{font-size:20px}
+.short{margin-top:12px;font-size:17px;font-weight:800;line-height:1.5}
 .more{margin-top:14px;border:0;background:#f3e6d4;color:#6F4E37;font-weight:800;border-radius:14px;padding:10px 14px;text-align:left;cursor:pointer;font-size:14px}
 .detail{max-height:0;overflow:hidden;transition:max-height .45s ease;font-size:14.5px;line-height:1.65;color:#5a4636}
-.detail.open{max-height:260px;overflow:auto;margin-top:10px}
+.detail.open{max-height:none;flex:1 1 auto;min-height:0;overflow:auto;margin-top:10px}
 .src{margin-top:auto;padding-top:10px;font-size:11.5px;color:#a08673}
 .next{margin-top:12px;border:0;border-radius:999px;padding:14px;font-size:16px;font-weight:900;background:linear-gradient(135deg,#8a5a3c,#6F4E37);color:#fff8ef;cursor:pointer;box-shadow:0 5px 0 #3a2618}
 .end{position:absolute;inset:0;border-radius:30px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:26px;
@@ -133,7 +194,7 @@ body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR"
 <script>
 // 단어장 앱처럼: 카드 더미에서 한 장씩 → O/X → 뒤집어서 정답·설명 → 넘기기. 틀린 카드는 뒤로 다시 섞여 나와요.
 const C=__CARDS__;let queue,pos,first,score,retry;const stage=document.getElementById('stage');
-function reset(list){queue=list||C.map((_,k)=>k);pos=0;if(!list){first={};score=0}retry=new Set();render()}
+function reset(list){queue=list||C.map((_,k)=>k).sort(()=>Math.random()-.5);pos=0;if(!list){first={};score=0}retry=new Set();render()}
 function dots(){const done=Object.keys(first).length;
  document.getElementById('dots').innerHTML=`<div class="pbar"><i style="width:${done/C.length*100}%"></i></div>`;
  const left=queue.length-pos;document.getElementById('cnt').textContent=left>0?`남은 카드 ${left}장`:'완료';
@@ -150,7 +211,7 @@ function render(){dots();stage.innerHTML='';
  const idx=queue[pos],c=C[idx],again=retry.has(idx),d=document.createElement('div');d.className='card in';
  d.innerHTML=`<div class="side front"><div class="num">${again?'다시 보는 카드':'Q'+(idx+1)}</div><div class="emo">${c[0]}</div><div class="q">${c[1]}</div>
    <div class="ox"><button class="o">O</button><button class="x">X</button></div></div>
-  <div class="side back"><div class="flash"></div><div class="verdict"></div><div class="ans">정답 <b>${c[2]?'O':'X'}</b></div><div class="short">${c[3]}</div>
+  <div class="side back"><div class="flash"></div><div class="verdict"></div><div class="bq">${c[1]}</div><div class="ans">정답 <b>${c[2]?'O':'X'}</b></div><div class="short">${c[3]}</div>
    <button class="more">자세히 보기 ▾</button><div class="detail">${c[4]}</div><div class="src">출처: ${c[5]}</div>
    <button class="next">다음 카드 →</button></div>`;
  stage.appendChild(d);let answered=false;
@@ -172,7 +233,7 @@ function render(){dots();stage.innerHTML='';
 reset();
 </script></body></html>"""
 
-components.html(HTML.replace("__CARDS__", json.dumps(CARDS, ensure_ascii=False)), height=560, scrolling=False)
+components.html(HTML.replace("__CARDS__", json.dumps(CARDS, ensure_ascii=False)), height=640, scrolling=False)
 
 # ---------- 내 음료로 계산해 보기 ----------
 st.markdown("### 🧮 내 음료는 하루 기준의 몇 %?")
