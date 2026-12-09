@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import theme  # noqa: E402
 from menudata import label, load_menus, menu_card  # noqa: E402
 
-theme.page("💡", "음료 건강 상식", "카드를 눌러 뒤집어 보세요 · 하루 카페인·당 기준을 알고 마시면 더 맛있어요", scene="spark")
+theme.page("💡", "음료 건강 상식", "O·X를 고르면 카드가 뒤집히며 정답과 설명이 나와요", scene="spark")
 
 DAY_CAF = 400      # 식약처: 성인 하루 카페인 최대 섭취 권고량 (mg)
 ONE_SHOT = 200     # EFSA: 한 번에 200mg까지는 건강한 성인에게 안전한 수준
@@ -25,95 +25,145 @@ decaf = sorted([r for r in decaf_all if "리카노" in r["menu_name"] or "아메
 deca = decaf[0] if decaf else None              # 디카페인 아메리카노 중 가장 높은 것
 deca_max = max(decaf_all, key=lambda r: r["caffeine"]) if decaf_all else None   # 초코·홍차가 들어간 디카페인 메뉴
 
-# 카드: (앞면 아이콘, 앞면 제목, 앞면 큰 숫자, 뒷면 설명, 출처)
-cards = [
-    ("☕", "성인 하루 카페인", f"{DAY_CAF}mg", "하루에 이만큼까지가 권고 최대치예요. 아메리카노 보통 사이즈 3~4잔 정도예요.", "식품의약품안전처"),
-    ("⚡", "한 번에 마시는 양", f"{ONE_SHOT}mg", "한 번에 200mg까지는 건강한 성인에게 괜찮다고 봐요. 큰 사이즈 한 잔이 이걸 넘기도 해요!", "유럽식품안전청(EFSA)"),
-    ("🎒", "청소년은?", "체중 1kg당 2.5mg", "몸무게 50kg이면 하루 125mg 이하예요. 성인 기준이랑 꽤 달라요.", "식품의약품안전처"),
-    ("⏳", "카페인이 반으로 줄기까지", "약 5시간", "오후 3시에 마신 커피는 밤 8시에도 절반이 남아 있어요. 잠이 중요하면 오후엔 줄이기!", "평균값 · 사람마다 차이 큼"),
-    ("🍬", "하루 첨가당", f"{SUGAR_G}g 미만", "하루 열량의 10% 미만(2,000kcal 기준 약 50g), 25g이면 더 좋아요. 각설탕(약 3g)으로 16개쯤이에요.", "세계보건기구(WHO)"),
-    ("🫗", "디카페인 = 카페인 0?", f"최대 {deca['caffeine']:.0f}mg" if deca else "0이 아님",
-     (f"{deca['brand']} {deca['menu_name']}에도 {deca['caffeine']:.1f}mg 있어요. " if deca else "")
-     + "원두 카페인을 90% 이상 뺀 거라 조금은 남아요."
-     + (f" 초코칩·홍차가 들어가면 디카페인이어도 {deca_max['caffeine']:.0f}mg까지 올라가요!" if deca_max and deca_max["caffeine"] > 30 else ""),
-     "식약처 표시 기준 · 공식 메뉴 데이터"),
+sd = strongest
+# 퀴즈 카드: (이모지, 질문, 정답 O=True, 한 줄 해설, 자세한 설명, 출처)
+CARDS = [
+    ("☕", "성인 하루 카페인 권고 최대치는 400mg이다.", True,
+     "맞아요! 아메리카노 보통 사이즈 3~4잔 정도예요.",
+     "식약처는 성인 하루 카페인 섭취를 400mg 이하로 권고해요. 넘으면 두근거림, 불안, 불면, 속 쓰림 같은 증상이 생길 수 있어요. "
+     "커피뿐 아니라 차·초콜릿·에너지음료의 카페인도 다 더해서 계산해야 해요.", "식품의약품안전처"),
+    ("😲", "세 브랜드 커피 중 한 잔에 400mg을 넘는 메뉴는 없다.", False,
+     (f"있어요! {sd['brand']} {label(sd)}이(가) {sd['caffeine']:.0f}mg이에요." if sd else "큰 사이즈 커피는 넘기도 해요."),
+     (f"우리 앱이 공식 사이트에서 모은 메뉴 중 카페인 1등은 {sd['brand']} {label(sd)}로, 하루 권고량의 "
+      f"{sd['caffeine'] / DAY_CAF * 100:.0f}%예요. " if sd else "")
+     + "유럽식품안전청(EFSA)은 한 번에 200mg까지를 건강한 성인에게 안전한 수준으로 봐요. 큰 사이즈는 나눠 마시거나 반만 마시는 게 좋아요.",
+     "세 브랜드 공식 사이트 · EFSA"),
+    ("🧊", "아이스 아메리카노는 핫 아메리카노보다 카페인이 적다.", False,
+     "온도와는 상관없어요. 샷 수가 같으면 카페인도 거의 같아요.",
+     "카페인 양은 에스프레소 샷 수와 원두 양으로 정해져요. 아이스는 얼음 때문에 묽게 느껴질 뿐이에요. "
+     "오히려 아이스 메뉴가 컵이 커서 샷이 더 들어가는 경우도 있어요.", "공식 메뉴 데이터"),
+    ("🫗", "디카페인 커피는 카페인이 0mg이다.", False,
+     (f"조금 있어요. {deca['brand']} {deca['menu_name']}에도 {deca['caffeine']:.1f}mg!" if deca else "조금은 남아 있어요."),
+     "국내에선 원두의 카페인을 90% 이상 없애면 ‘디카페인’이라고 쓸 수 있어서 아주 조금은 남아요."
+     + (f" 그리고 초코칩·홍차가 들어간 메뉴는 디카페인이어도 카페인이 올라가요. ({deca_max['brand']} {deca_max['menu_name']}: {deca_max['caffeine']:.0f}mg)"
+        if deca_max and deca_max["caffeine"] > 30 else ""), "식약처 표시 기준 · 공식 메뉴 데이터"),
+    ("⏳", "오후 3시에 마신 커피 카페인은 밤 9시면 거의 다 사라진다.", False,
+     "카페인은 약 5시간마다 절반씩 줄어서, 밤 9시에도 40% 넘게 남아 있어요.",
+     "몸이 카페인을 절반으로 줄이는 데 걸리는 시간(반감기)은 평균 약 5시간이고, 사람마다 2~10시간까지 차이가 나요. "
+     "잠이 예민하다면 오후 2~3시 이후엔 디카페인이나 카페인 없는 음료가 좋아요. ‘오늘 밤 잠 계산기’에서 직접 계산해 볼 수 있어요.",
+     "평균값 · 개인차 큼"),
+    ("🎒", "청소년도 성인과 똑같이 하루 400mg까지 괜찮다.", False,
+     "청소년은 체중 1kg당 2.5mg이 기준이에요. 50kg이면 125mg!",
+     "식약처는 어린이·청소년의 카페인 섭취를 체중 1kg당 하루 2.5mg 이하로 권고해요. "
+     "큰 사이즈 커피 한 잔만으로도 넘을 수 있어서, 시험 기간 에너지음료+커피 조합은 특히 조심해야 해요.", "식품의약품안전처"),
+    ("🍬", "음료·간식의 첨가당은 하루 50g 미만으로 먹는 게 좋다.", True,
+     "맞아요! 각설탕(약 3g)으로 16개쯤이에요. 25g이면 더 좋아요.",
+     "세계보건기구(WHO)는 첨가당을 하루 섭취 열량의 10% 미만(2,000kcal 기준 약 50g)으로, 가능하면 5%(약 25g)까지 줄이라고 권해요. "
+     "시럽·연유·초코·카라멜이 들어간 라떼나 프라페는 한 잔에 30g이 넘기도 하니, ‘덜 달게’나 시럽 빼기를 활용해 보세요.",
+     "세계보건기구(WHO)"),
+    ("🍵", "녹차·홍차에도 카페인이 들어 있다.", True,
+     "맞아요! 커피보다 적을 뿐, 차에도 카페인이 있어요.",
+     "녹차·홍차·말차에는 카페인이 들어 있어요. 아이스티에 샷을 넣은 ‘아샷추’는 커피 카페인까지 더해져요. "
+     "카페인이 전혀 없는 걸 원하면 캐모마일·루이보스 같은 허브티나 과일 음료를 고르세요.", "일반 상식"),
+    ("💧", "커피를 마시면 마신 양보다 더 많이 탈수된다.", False,
+     "적당히 마시면 커피도 수분 섭취로 쳐줘요. 그래도 물은 따로!",
+     "카페인은 소변을 조금 늘리지만, 하루 몇 잔 정도의 커피는 마신 물의 양이 더 많아서 탈수를 일으키지 않는다는 연구가 많아요. "
+     "다만 운동으로 땀을 많이 흘린 날엔 커피 대신 물이나 이온음료로 먼저 채우는 게 좋아요.", "여러 연구 정리"),
+    ("🍫", "초코 음료에는 카페인이 전혀 없다.", False,
+     "카카오에도 카페인이 있어서, 초코 음료에도 조금 들어 있어요.",
+     "카카오에는 카페인과 비슷한 성분(테오브로민)과 카페인이 함께 들어 있어요. 양은 커피보다 훨씬 적지만, "
+     "초코칩·모카처럼 커피와 초코가 섞인 메뉴는 생각보다 카페인이 높을 수 있어요.", "일반 상식"),
 ]
-if strongest:
-    over = strongest["caffeine"] >= DAY_CAF
-    cards.insert(2, ("😲", "우리 데이터 카페인 1등", f"{strongest['caffeine']:.0f}mg",
-                     f"{strongest['brand']} {label(strongest)}! 하루 권고량의 {strongest['caffeine'] / DAY_CAF * 100:.0f}%"
-                     + ("로, 한 잔만으로 하루치를 넘어요." if over else "예요."), "세 브랜드 공식 사이트"))
-cards.append(("💧", "커피 마시면 탈수?", "적당히는 OK", "하루 몇 잔 정도의 커피는 수분 섭취로도 쳐줘요. 그래도 물은 따로 챙기는 게 좋아요.", "여러 연구 정리"))
 
-QUIZ = [
-    ("아이스 아메리카노는 핫 아메리카노보다 카페인이 적다.", False, "온도는 상관없어요. 샷 수가 같으면 카페인도 거의 같아요."),
-    ("디카페인 커피에도 카페인이 조금 들어 있다.", True, "맞아요! 우리 데이터에서도 디카페인 아메리카노에 1~12mg 정도 있어요."),
-    ("성인 하루 카페인 권고 최대치는 400mg이다.", True, "식약처 기준이에요. 큰 사이즈 커피 한 잔이 300mg을 넘기도 해요."),
-    ("오후 3시에 마신 커피 카페인은 밤 9시면 거의 다 사라진다.", False, "반감기가 약 5시간이라 6시간 뒤에도 절반 가까이 남아 있어요."),
-    ("첨가당은 하루 50g 미만으로 먹는 게 좋다.", True, "WHO 권고예요. 달달한 라떼·프라페 한 잔에 30g이 넘는 경우도 많아요."),
-]
-
-HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;background:transparent;padding:6px 4px 20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
-.card{height:200px;perspective:900px;cursor:pointer;animation:pop .6s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes pop{from{opacity:0;transform:translateY(24px) scale(.9)}}
-.in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
-.card.flip .in{transform:rotateY(180deg)}
-.card:hover .in{box-shadow:none}
-.f,.b{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:18px;display:flex;flex-direction:column}
-.f{background:linear-gradient(150deg,#4a2a17,#2a160b);color:#fff8ef;box-shadow:0 18px 34px -18px #2a160bcc;justify-content:space-between;overflow:hidden}
-.f::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#ffb36b55,transparent 70%)}
-.f .ic{font-size:34px}.f .t{font-size:14px;opacity:.85;font-weight:700}
-.f .n{font-size:30px;font-weight:900;letter-spacing:-1px;background:linear-gradient(90deg,#fff8ef,#ffd59a,#ff9f68);-webkit-background-clip:text;background-clip:text;color:transparent}
-.f .tap{font-size:11px;opacity:.55}
-.b{transform:rotateY(180deg);background:rgba(255,252,246,.95);border:1px solid #fff;color:#3E2723;box-shadow:0 18px 34px -18px #3e2723aa;justify-content:center;gap:10px}
-.b p{font-size:14.5px;line-height:1.55;font-weight:600}.b small{font-size:11px;color:#8a6a55}
-h3{margin:28px 4px 12px;color:#3E2723;font-size:20px}
-.quiz{background:rgba(255,252,246,.8);border:1px solid #fff;border-radius:24px;padding:22px;box-shadow:0 18px 34px -20px #3e2723}
-.q{font-size:18px;font-weight:800;color:#3E2723;min-height:54px}
-.ox{display:flex;gap:14px;margin:14px 0}
-.ox button{flex:1;font-size:34px;font-weight:900;padding:12px;border-radius:20px;border:0;cursor:pointer;color:#fff;transition:transform .12s}
-.ox button:active{transform:scale(.94)}
-.o{background:linear-gradient(135deg,#4fb37a,#2f8a5a);box-shadow:0 5px 0 #23684a}.x{background:linear-gradient(135deg,#e2762f,#b9531c);box-shadow:0 5px 0 #8a3c12}
-.res{min-height:48px;font-size:15px;font-weight:700;color:#3E2723;line-height:1.5}
-.bar{height:8px;background:#f0e2cf;border-radius:8px;overflow:hidden;margin-bottom:12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd59a,#e2762f);transition:width .4s}
-.next{margin-top:8px;border:0;border-radius:999px;padding:10px 22px;font-weight:900;background:#6F4E37;color:#fff8ef;cursor:pointer;display:none}
-.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-</style></head><body>
-<div class="grid" id="grid"></div>
-<h3>🧠 OX 상식 퀴즈</h3>
-<div class="quiz" id="quiz"><div class="bar"><i id="bar"></i></div><div class="q" id="q"></div>
- <div class="ox"><button class="o" id="bo">O</button><button class="x" id="bx">X</button></div>
- <div class="res" id="res"></div><button class="next" id="next">다음 문제 →</button></div>
+HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;background:transparent;overflow:hidden}
+.wrap{max-width:520px;margin:0 auto;padding:6px 10px 10px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:#3E2723;font-weight:800;font-size:14px}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;background:#e6d5bf;transition:.3s}
+.dots i.ok{background:#3fa86f}.dots i.no{background:#e2762f}.dots i.cur{transform:scale(1.5);background:#6F4E37}
+.stage{position:relative;height:450px;margin-bottom:46px;perspective:1200px}
+.card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .45s}
+.card.flip{transform:rotateY(180deg)}
+.card.out{transform:translateX(-120%) rotate(-12deg);opacity:0}
+.card.in{animation:in .55s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes in{from{transform:translateX(110%) rotate(10deg);opacity:0}}
+.side{position:absolute;inset:0;border-radius:30px;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:26px 24px;display:flex;flex-direction:column;overflow:hidden}
+.front{background:radial-gradient(400px 240px at 85% 0%,#8a5232,transparent 60%),linear-gradient(150deg,#4a2a17,#2a160b);color:#fff8ef;box-shadow:0 26px 50px -24px #2a160bdd}
+.front .num{font-size:13px;font-weight:800;opacity:.6}
+.front .emo{font-size:64px;margin:14px 0 6px;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.front .q{font-size:clamp(21px,5.2vw,26px);font-weight:900;line-height:1.38;letter-spacing:-.5px;flex:1}
+.ox{display:flex;gap:14px}
+.ox button{flex:1;font-size:40px;font-weight:900;padding:12px 0;border-radius:22px;border:0;cursor:pointer;color:#fff;transition:transform .12s}
+.ox button:active{transform:translateY(4px)}
+.o{background:linear-gradient(135deg,#4fb37a,#2f8a5a);box-shadow:0 6px 0 #1f6646}.x{background:linear-gradient(135deg,#e2762f,#b9531c);box-shadow:0 6px 0 #803410}
+.back{transform:rotateY(180deg);background:#fffaf3;color:#3E2723;box-shadow:0 26px 50px -24px #3e2723aa;border:1px solid #fff}
+.verdict{font-size:30px;font-weight:900}.verdict.ok{color:#2f8a5a}.verdict.no{color:#c4581d}
+.ans{margin-top:4px;font-size:14px;font-weight:800;color:#8a6a55}
+.short{margin-top:14px;font-size:18px;font-weight:800;line-height:1.5}
+.more{margin-top:14px;border:0;background:#f3e6d4;color:#6F4E37;font-weight:800;border-radius:14px;padding:10px 14px;text-align:left;cursor:pointer;font-size:14px}
+.detail{max-height:0;overflow:hidden;transition:max-height .45s ease;font-size:14.5px;line-height:1.65;color:#5a4636}
+.detail.open{max-height:260px;overflow:auto;margin-top:10px}
+.src{margin-top:auto;padding-top:10px;font-size:11.5px;color:#a08673}
+.next{margin-top:12px;border:0;border-radius:999px;padding:14px;font-size:16px;font-weight:900;background:linear-gradient(135deg,#8a5a3c,#6F4E37);color:#fff8ef;cursor:pointer;box-shadow:0 5px 0 #3a2618}
+.end{position:absolute;inset:0;border-radius:30px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:26px;
+ background:radial-gradient(400px 260px at 50% 0%,#8a5232,transparent 60%),linear-gradient(150deg,#4a2a17,#2a160b);color:#fff8ef;animation:in .55s both}
+.end .big{font-size:64px;font-weight:900;background:linear-gradient(90deg,#fff8ef,#ffd59a,#ff9f68);-webkit-background-clip:text;background-clip:text;color:transparent}
+.end button{border:0;border-radius:999px;padding:14px 30px;font-size:16px;font-weight:900;background:linear-gradient(135deg,#ffd59a,#ff9f68);color:#2a160b;cursor:pointer}
+.ghost{position:absolute;inset:0;border-radius:30px;background:linear-gradient(150deg,#6b3d22,#3a2112);box-shadow:0 20px 40px -24px #2a160b}
+.pbar{width:160px;height:8px;border-radius:8px;background:#e6d5bf;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd59a,#e2762f);transition:width .4s}
+.verdict.no{font-size:22px}
+.end button+button{margin-top:-2px}
+.hint{text-align:center;font-size:12px;color:#8a6a55;margin-top:10px}
+</style></head><body><div class="wrap">
+<div class="top"><span id="cnt"></span><div class="dots" id="dots"></div><span id="sc">⭐ 0</span></div>
+<div class="stage" id="stage"></div>
+<div class="hint">O·X를 고르면 카드가 뒤집혀요 · 왼쪽으로 밀어서 넘기기 · 틀린 카드는 뒤에서 다시 나와요</div>
+</div>
 <script>
-const CARDS=__CARDS__, QUIZ=__QUIZ__;
-const g=document.getElementById('grid');
-CARDS.forEach((c,i)=>{const d=document.createElement('div');d.className='card';d.style.animationDelay=(i*.07)+'s';
- d.innerHTML=`<div class="in"><div class="f"><div class="ic">${c[0]}</div><div><div class="t">${c[1]}</div><div class="n">${c[2]}</div></div><div class="tap">눌러서 뒤집기 ↻</div></div>
- <div class="b"><p>${c[3]}</p><small>출처: ${c[4]}</small></div></div>`;
- d.onclick=()=>d.classList.toggle('flip');
- d.onmousemove=e=>{if(d.classList.contains('flip'))return;const r=d.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-   d.querySelector('.in').style.transform=`rotateY(${x*14}deg) rotateX(${-y*14}deg)`};
- d.onmouseleave=()=>{d.querySelector('.in').style.transform=''};
- d.addEventListener('click',()=>{d.querySelector('.in').style.transform=''});
- g.appendChild(d)});
-let qi=0,score=0,answered=false;const Q=document.getElementById('q'),R=document.getElementById('res'),N=document.getElementById('next'),B=document.getElementById('bar');
-function show(){answered=false;N.style.display='none';R.textContent='';B.style.width=(qi/QUIZ.length*100)+'%';
- if(qi>=QUIZ.length){Q.textContent=`🎉 ${QUIZ.length}문제 중 ${score}개 맞혔어요!`;R.textContent=score===QUIZ.length?'음료 상식 만렙 ☕👑':'카드를 다시 뒤집어 보고 한 번 더 도전!';
-   N.textContent='처음부터 다시';N.style.display='inline-block';return}
- Q.textContent=`Q${qi+1}. ${QUIZ[qi][0]}`}
-function ans(v){if(answered||qi>=QUIZ.length)return;answered=true;const ok=v===QUIZ[qi][1];if(ok)score++;
- R.innerHTML=(ok?'⭕ 정답! ':'❌ 아쉬워요! ')+QUIZ[qi][2];if(!ok){const z=document.getElementById('quiz');z.classList.remove('shake');void z.offsetWidth;z.classList.add('shake')}
- N.textContent=qi===QUIZ.length-1?'결과 보기':'다음 문제 →';N.style.display='inline-block'}
-document.getElementById('bo').onclick=()=>ans(true);document.getElementById('bx').onclick=()=>ans(false);
-N.onclick=()=>{if(qi>=QUIZ.length){qi=0;score=0}else qi++;show()};show();
+// 단어장 앱처럼: 카드 더미에서 한 장씩 → O/X → 뒤집어서 정답·설명 → 넘기기. 틀린 카드는 뒤로 다시 섞여 나와요.
+const C=__CARDS__;let queue,pos,first,score,retry;const stage=document.getElementById('stage');
+function reset(list){queue=list||C.map((_,k)=>k);pos=0;if(!list){first={};score=0}retry=new Set();render()}
+function dots(){const done=Object.keys(first).length;
+ document.getElementById('dots').innerHTML=`<div class="pbar"><i style="width:${done/C.length*100}%"></i></div>`;
+ const left=queue.length-pos;document.getElementById('cnt').textContent=left>0?`남은 카드 ${left}장`:'완료';
+ document.getElementById('sc').textContent=`⭕ ${score} / ${C.length}`}
+function render(){dots();stage.innerHTML='';
+ if(pos>=queue.length){const wrong=C.map((_,k)=>k).filter(k=>first[k]===false);const e=document.createElement('div');e.className='end';e.style.display='flex';
+  const g=score===C.length?'음료 상식 만렙 👑':score>=C.length*.7?'꽤 잘 알고 있어요 ☕':'틀린 카드만 한 번 더! 📚';
+  e.innerHTML=`<div style="font-size:15px;opacity:.8">처음에 맞힌 카드</div><div class="big">${score} / ${C.length}</div><div style="font-size:19px;font-weight:800">${g}</div>
+   ${wrong.length?`<button id="rw">❌ 틀린 카드 ${wrong.length}장 다시 보기</button>`:''}<button id="re" style="background:#fff3e2">처음부터 다시</button>`;
+  stage.appendChild(e);document.getElementById('re').onclick=()=>reset();
+  if(wrong.length)document.getElementById('rw').onclick=()=>reset(wrong);return}
+ // 뒤에 쌓인 카드 더미
+ const behind=Math.min(2,queue.length-pos-1);
+ for(let k=behind;k>=1;k--){const g=document.createElement('div');g.className='ghost';g.style.transform=`translateY(${k*22}px) scale(${1-k*.05})`;g.style.opacity=1-k*.3;stage.appendChild(g)}
+ const idx=queue[pos],c=C[idx],again=retry.has(idx),d=document.createElement('div');d.className='card in';
+ d.innerHTML=`<div class="side front"><div class="num">${again?'🔁 다시 보는 카드':'Q'+(idx+1)}</div><div class="emo">${c[0]}</div><div class="q">${c[1]}</div>
+   <div class="ox"><button class="o">O</button><button class="x">X</button></div></div>
+  <div class="side back"><div class="verdict"></div><div class="ans">정답은 ${c[2]?'⭕ O':'❌ X'}</div><div class="short">${c[3]}</div>
+   <button class="more">📖 자세히 보기</button><div class="detail">${c[4]}</div><div class="src">출처: ${c[5]}</div>
+   <button class="next">다음 카드 →</button></div>`;
+ stage.appendChild(d);let answered=false;
+ const pick=v=>{if(answered)return;answered=true;const ok=v===c[2];
+   if(first[idx]===undefined){first[idx]=ok;if(ok)score++}
+   if(!ok&&!retry.has(idx)){retry.add(idx);queue.push(idx)}      // 틀리면 맨 뒤에 다시 넣기
+   const vd=d.querySelector('.verdict');vd.textContent=ok?'⭕ 정답!':'❌ 아쉬워요 · 뒤에서 한 번 더 나와요';vd.className='verdict '+(ok?'ok':'no');
+   d.classList.remove('in');d.classList.add('flip');
+   if(pos===queue.length-1)d.querySelector('.next').textContent='결과 보기 🎉';dots()};
+ d.querySelector('.o').onclick=()=>pick(true);d.querySelector('.x').onclick=()=>pick(false);
+ const more=d.querySelector('.more'),det=d.querySelector('.detail');
+ more.onclick=()=>{det.classList.toggle('open');more.textContent=det.classList.contains('open')?'📖 접기':'📖 자세히 보기'};
+ const next=()=>{if(!answered)return;d.classList.add('out');setTimeout(()=>{pos++;render()},380)};
+ d.querySelector('.next').onclick=next;
+ let sx=null;d.addEventListener('pointerdown',e=>sx=e.clientX);d.addEventListener('pointerup',e=>{if(sx!==null&&sx-e.clientX>60)next();sx=null});
+}
+reset();
 </script></body></html>"""
 
-rows = (len(cards) + 3) // 4
-components.html(HTML.replace("__CARDS__", json.dumps(cards, ensure_ascii=False)).replace("__QUIZ__", json.dumps(QUIZ, ensure_ascii=False)),
-                height=220 * rows + 420, scrolling=False)
+components.html(HTML.replace("__CARDS__", json.dumps(CARDS, ensure_ascii=False)), height=560, scrolling=False)
 
 # ---------- 내 음료로 계산해 보기 ----------
 st.markdown("### 🧮 내 음료는 하루 기준의 몇 %?")
