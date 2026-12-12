@@ -7,10 +7,16 @@
 
 ---
 
-## 1. 바로 써 보기 (설치 없이)
+## 1. Streamlit Cloud에 새로 배포해서 실행하기
 
-- 배포된 앱: **(여기에 Streamlit 앱 주소)**
-- 왼쪽 메뉴에서 각 기능 페이지로 이동합니다.
+1. 이 저장소를 본인 GitHub 계정으로 **Fork** 합니다. (오른쪽 위 `Fork` 버튼)
+2. https://share.streamlit.io 에 GitHub 계정으로 로그인합니다.
+3. **Create app → Deploy a public app from GitHub** 를 누릅니다.
+4. 아래처럼 입력하고 **Deploy** 를 누릅니다.
+   - Repository: `본인아이디/coffee-compare`
+   - Branch: `main`
+   - Main file path: `app.py`
+5. 2~3분 뒤 앱이 열립니다. (패키지는 `requirements.txt` 로 자동 설치됩니다)
 
 ## 2. 내 컴퓨터에서 그대로 실행하기 (재현 방법)
 
