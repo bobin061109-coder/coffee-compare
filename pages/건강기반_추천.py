@@ -133,6 +133,20 @@ def extract(df: pd.DataFrame) -> dict:
             else:
                 out["steps"] = int(steps.sum())
 
+    # Health Data Export 수면 탭: 단계별(얕은·깊은·렘) 분을 더해서 가장 최근 날짜의 총 수면시간
+    stage = [c for c in df.columns if re.search(r"(light|deep|rem).*sleep.*min", c, re.IGNORECASE)]
+    if stage:
+        tmp = df.copy()
+        tmp["_m"] = sum(pd.to_numeric(tmp[c], errors="coerce").fillna(0) for c in stage)
+        dcol = find_col(tmp, r"^date$|날짜") or time_col
+        if dcol is not None:
+            last_day = tmp[dcol].dropna().astype(str).max()
+            mins = tmp.loc[tmp[dcol].astype(str) == last_day, "_m"].sum()
+        else:
+            mins = tmp["_m"].iloc[-1]
+        if mins > 0:
+            out["sleep_hours"] = round(float(mins) / 60, 1)
+        return out
     sleep_col = find_col(df, r"수면", r"sleep.*(duration|hour|time|total|min)", r"^sleep$")
     s = pd.to_numeric(df[sleep_col], errors="coerce").dropna() if sleep_col is not None else pd.Series(dtype=float)
     if not s.empty:
