@@ -568,10 +568,42 @@ def group_of(name):
 rows = [r for r in load_menus() if r["caffeine"] is not None and lo <= r["caffeine"] <= hi
         and not re.search(r"빽사이즈|왕메가|메가리카노|ARIH", r["menu_name"])
         and (kcal_cap is None or r["kcal_n"] is None or r["kcal_n"] <= kcal_cap)]
+exercised = (health.get("steps") or 0) >= 10000
+temp = st.radio("온도", ["상관없음", "HOT", "ICE"], horizontal=True, key="temp")
+if temp != "상관없음":
+    rows = [r for r in rows if r.get("variant") in (temp, "전체")]
+target = (lo + hi) / 2 if lo > 0 else (hi * 0.7 if hi > 15 else 0)  # 범위 안에서 너무 약하지도 세지도 않게
+best = {}
+for r in sorted(rows, key=lambda r: (exercised and r.get("variant") == "HOT", abs(r["caffeine"] - target), r["kcal_n"] or 0)):   # 많이 걸은 날은 시원한 음료 먼저
+    best.setdefault((r["brand"], r["menu_name"]), r)
+picks = list(best.values())
+order = list(GROUPS)
+if prefer == "drink" or hi <= 15:
+    order = ["🍹 에이드·주스·티", "🍧 스무디·프라페", "🥛 라떼", "☕ 커피"]
+if not picks:
+    st.info("조건에 맞는 음료를 찾지 못했어요. 온도를 '상관없음'으로 바꿔보세요.")
+else:
+    st.markdown("**🎯 조건에 맞는 음료** (카페인·열량은 공식 사이트 표기 기준)")
+    tabs = st.tabs(order)
+    for tab, g in zip(tabs, order):
+        with tab:
+            pool = sorted([r for r in picks if group_of(r["menu_name"]) == g], key=lambda r: exercised and r.get("variant") == "HOT")
+            if not pool:
+                st.caption("이 종류에서는 조건에 맞는 음료가 없어요.")
+                continue
+            c = st.columns(4)
+            for k, r in enumerate(pool[:8]):
+                with c[k % 4]:
+                    menu_card(st, r, extra=f"{r['kcal_n']:g}kcal" if r["kcal_n"] is not None else "")
+            if len(pool) > 8:
+                with st.expander(f"더 보기 ({len(pool) - 8}개)"):
+                    st.write(" · ".join(f"{r['brand']} {r['menu_name']} ({r['caffeine']:g}mg)" for r in pool[8:]))
+    st.caption("컴포즈커피는 공식 카페인 정보가 없어 빠져 있어요. 하루 카페인은 성인 400mg 이하가 권고량이에요.")
+
 # ---------- 💪 운동 많이 한 날: 빽다방 프로틴쉐이크 ----------
 PROTEIN = [("프로틴쉐이크 초코", 41), ("프로틴쉐이크 바나나", 38)]   # 1회 제공량당 단백질(g), 빽다방 발표
 if (health.get("steps") or 0) >= 10000:
-    st.markdown("### 💪 운동 많이 한 날엔 단백질 한 잔 + 시원한 음료")
+    st.markdown("### 💪 운동 많이 한 날엔 단백질 한 잔")
     st.caption(f"오늘 {health['steps']:,}보나 움직였어요! 근육 회복엔 단백질이 도움이 돼요. "
                "빽다방 프로틴쉐이크는 두유와 단백질 파우더를 갈아 만든 음료로, 한 잔에 삶은 달걀 5개 이상의 단백질이 들어 있어요.")
     menus_all = load_menus()
@@ -586,41 +618,6 @@ if (health.get("steps") or 0) >= 10000:
                             f"<br><b style='font-size:18px'>🥤 {nm}</b><br>단백질 약 <b>{g}g</b></div>",
                             unsafe_allow_html=True)
     st.caption("※ 시즌 한정 메뉴라 매장·시기에 따라 없을 수 있어요. 단백질 양은 빽다방 발표 기준이에요.")
-
-exercised = (health.get("steps") or 0) >= 10000
-temp = st.radio("온도", ["상관없음", "HOT", "ICE"], horizontal=True, index=2 if exercised else 0,
-                key="temp_ex" if exercised else "temp")
-if temp != "상관없음":
-    rows = [r for r in rows if r.get("variant") in (temp, "전체")]
-if exercised:   # 운동해서 몸이 더울 땐 뜨거운 음료는 빼기
-    rows = [r for r in rows if r.get("variant") != "HOT" and not re.search(r"티$|차$|핫", r["menu_name"]) or r.get("variant") == "ICE"]
-target = (lo + hi) / 2 if lo > 0 else (hi * 0.7 if hi > 15 else 0)  # 범위 안에서 너무 약하지도 세지도 않게
-best = {}
-for r in sorted(rows, key=lambda r: (abs(r["caffeine"] - target), r["kcal_n"] or 0)):
-    best.setdefault((r["brand"], r["menu_name"]), r)
-picks = list(best.values())
-order = list(GROUPS)
-if prefer == "drink" or hi <= 15:
-    order = ["🍹 에이드·주스·티", "🍧 스무디·프라페", "🥛 라떼", "☕ 커피"]
-if not picks:
-    st.info("조건에 맞는 음료를 찾지 못했어요. 온도를 '상관없음'으로 바꿔보세요.")
-else:
-    st.markdown("**🎯 조건에 맞는 음료** (카페인·열량은 공식 사이트 표기 기준)")
-    tabs = st.tabs(order)
-    for tab, g in zip(tabs, order):
-        with tab:
-            pool = [r for r in picks if group_of(r["menu_name"]) == g]
-            if not pool:
-                st.caption("이 종류에서는 조건에 맞는 음료가 없어요.")
-                continue
-            c = st.columns(4)
-            for k, r in enumerate(pool[:8]):
-                with c[k % 4]:
-                    menu_card(st, r, extra=f"{r['kcal_n']:g}kcal" if r["kcal_n"] is not None else "")
-            if len(pool) > 8:
-                with st.expander(f"더 보기 ({len(pool) - 8}개)"):
-                    st.write(" · ".join(f"{r['brand']} {r['menu_name']} ({r['caffeine']:g}mg)" for r in pool[8:]))
-    st.caption("컴포즈커피는 공식 카페인 정보가 없어 빠져 있어요. 하루 카페인은 성인 400mg 이하가 권고량이에요.")
 
 if not health["timeline"].empty:
     st.subheader("📊 심박수 추이")
