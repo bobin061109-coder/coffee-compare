@@ -510,8 +510,8 @@ def plan(h, hour):
     if steps is None:
         factors.append(("👟", "걸음 수", "기록 없음", "걸음 기록이 없어요."))
     elif steps >= 10000:
-        prefer, kcal_cap = "drink", 400
-        factors.append(("🏃", "걸음 수", f"{steps:,}보 · 아주 많음", "땀을 많이 흘렸을 수 있어요. 수분 보충되는 에이드·주스·티를 먼저 보여주고, 아래에 단백질 음료도 추천해요."))
+        prefer, kcal_cap = "drink", 200
+        factors.append(("🏃", "걸음 수", f"{steps:,}보 · 아주 많음", "땀을 많이 흘렸을 수 있어요. 수분 보충되는 티·에이드를 먼저, 운동한 게 아깝지 않게 달고 무거운 음료(200kcal 넘는 것)는 빼고, 아래에 단백질 음료도 추천해요."))
     elif steps >= 6000:
         kcal_cap = 350
         factors.append(("🚶", "걸음 수", f"{steps:,}보 · 활발", "충분히 움직였어요. 달달한 라떼도 괜찮아요."))
@@ -574,7 +574,7 @@ if temp != "상관없음":
     rows = [r for r in rows if r.get("variant") in (temp, "전체")]
 target = (lo + hi) / 2 if lo > 0 else (hi * 0.7 if hi > 15 else 0)  # 범위 안에서 너무 약하지도 세지도 않게
 best = {}
-for r in sorted(rows, key=lambda r: (exercised and r.get("variant") == "HOT", abs(r["caffeine"] - target), r["kcal_n"] or 0)):   # 많이 걸은 날은 시원한 음료 먼저
+for r in sorted(rows, key=lambda r: (exercised and r.get("variant") == "HOT", exercised and bool(re.search(r"초코|카라멜|바닐라|연유|흑당|시럽|크림|쿠키|딸기|꿀|허니|달콤", r["menu_name"])), abs(r["caffeine"] - target), r["kcal_n"] or 0)):   # 많이 걸은 날은 시원하고 덜 단 음료 먼저
     best.setdefault((r["brand"], r["menu_name"]), r)
 picks = list(best.values())
 order = list(GROUPS)
@@ -587,7 +587,7 @@ else:
     tabs = st.tabs(order)
     for tab, g in zip(tabs, order):
         with tab:
-            pool = sorted([r for r in picks if group_of(r["menu_name"]) == g], key=lambda r: exercised and r.get("variant") == "HOT")
+            pool = sorted([r for r in picks if group_of(r["menu_name"]) == g], key=lambda r: (exercised and r.get("variant") == "HOT", exercised and bool(re.search(r"초코|카라멜|바닐라|연유|흑당|시럽|크림|쿠키|딸기|꿀|허니|달콤", r["menu_name"])), (r["kcal_n"] or 0) if exercised else 0))
             if not pool:
                 st.caption("이 종류에서는 조건에 맞는 음료가 없어요.")
                 continue
